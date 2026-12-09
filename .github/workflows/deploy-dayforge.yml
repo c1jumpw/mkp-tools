@@ -1,0 +1,105 @@
+# =============================================================================
+# deploy-dayforge.yml — publishes DayForge to Vercel (team "C3's projects")
+# =============================================================================
+# PURPOSE
+#   DayForge's code lives here in c1jumpw/mkp-tools, but since 2026-12-09 it
+#   is hosted by the Vercel team "C3's projects" (project mkp-tools-dayforge,
+#   https://dayforge.mkcworkspace.com), next to the other mkp tools.
+#   Vercel's built-in Git hookup can only see repositories owned by the
+#   GitHub account that signs in to that Vercel team (c3jumpw), so this
+#   workflow does the publishing instead: it uploads the dayforge/ folder to
+#   Vercel, and Vercel builds it (npm install + vite build) and makes it live.
+#
+# WHEN IT RUNS
+#   - A push to main that touches dayforge/ (publishes right away).
+#   - After "Refresh guides and tours" succeeds, so the refreshed guide
+#     pictures go live too. (That workflow commits with GitHub's built-in
+#     token, and such commits never start a push-triggered workflow.)
+#   - By hand: Actions tab → Deploy DayForge → Run workflow.
+#   One deploy at a time; a newer run replaces one that's queued or running.
+#
+# REQUIRED SETUP (one-time, in the web pages — never in this repo or a chat)
+#   1. Vercel, signed in as the C3 account → Account Settings → Tokens →
+#      Create Token: name "github-dayforge-deploy", scope "C3's projects".
+#   2. GitHub → c1jumpw/mkp-tools → Settings → Secrets and variables →
+#      Actions → New repository secret → Name VERCEL_TOKEN → paste the token.
+#   Until the secret exists, runs skip the upload with a warning (no failure).
+#
+# ASSUMPTIONS / EDGE CASES
+#   - VERCEL_ORG_ID and VERCEL_PROJECT_ID are public ids, hardcoded on purpose
+#     (owner preference); they're useless without the token.
+#   - The project's Root Directory on Vercel stays empty: the upload is made
+#     from inside dayforge/, so Vercel sees that folder as the whole project.
+#   - Supabase settings are hardcoded in src/lib/supabaseClient.js, so the
+#     Vercel project needs no environment variables.
+#   - The Vercel CLI version is pinned; bump it on purpose, not by accident.
+#   - If the token expires or is revoked, the run fails and GitHub emails the
+#     repo owner: make a new token (step 1) and replace the secret (step 2).
+#   - Undo a bad release in Vercel → mkp-tools-dayforge → Deployments →
+#     Instant Rollback; the next push publishes normally again.
+#
+# VERSION HISTORY
+#   v1  2026-12-09  Initial workflow (DayForge moved from the C1 Vercel
+#                    account to the C3 team).
+# =============================================================================
+
+name: Deploy DayForge
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'dayforge/**'
+      - '.github/workflows/deploy-dayforge.yml'
+  workflow_run:
+    workflows: ['Refresh guides and tours']
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-dayforge
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    # After a guide refresh, only publish when it actually succeeded (a failed
+    # or cancelled refresh committed nothing new).
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      VERCEL_ORG_ID: team_EhbsLA85gVYFcKhJth5adAyd       # Vercel team "C3's projects"
+      VERCEL_PROJECT_ID: prj_B4glNDoDcbAaSMTfUj8Qf8IOUCcD # project mkp-tools-dayforge
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+    steps:
+      # Skip politely (warning, not failure) until the secret has been added.
+      - name: Check the Vercel token is set up
+        id: token
+        run: |
+          if [ -z "$VERCEL_TOKEN" ]; then
+            echo "::warning title=DayForge not published::Add the VERCEL_TOKEN repository secret (see the top of .github/workflows/deploy-dayforge.yml)."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.token.outputs.ready == 'true'
+        with:
+          ref: main   # latest main, including a guide refresh committed moments ago
+
+      - uses: actions/setup-node@v4
+        if: steps.token.outputs.ready == 'true'
+        with:
+          node-version: '22'
+
+      # Uploads dayforge/ (as one archive, faster with the many guide images)
+      # and publishes it to production once Vercel's build finishes.
+      - name: Upload to Vercel and publish
+        if: steps.token.outputs.ready == 'true'
+        working-directory: dayforge
+        run: npx --yes vercel@66.6.0 deploy --prod --yes --archive=tgz --token "$VERCEL_TOKEN"

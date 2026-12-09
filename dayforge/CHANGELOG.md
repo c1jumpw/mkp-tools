@@ -20,6 +20,11 @@ Put a new release at the top, below this section:
 - Keep the date and title of a published release unchanged: they identify it, and changing them shows it again as new.
 - The build checks this file and fails on a typo in a tag or kind.
 
+## 2026-12-09 · New hosting home [Admins]
+- [Admins] Changed: DayForge is now hosted in the Vercel team C3's projects (project mkp-tools-dayforge) with the other mkp tools. The address stays dayforge.mkcworkspace.com.
+- [Admins] Changed: GitHub Actions publishes each change (workflow "Deploy DayForge"). It needs the VERCEL_TOKEN repository secret once; see the README.
+- [Admins] Removed: The old project in the C1 Vercel account, and with it the old mkp-tools-dayforge.vercel.app address.
+
 ## 2026-12-09 · Straight to a note, safer saving, new database
 - New: On a phone, DayForge opens straight to a note so you can start typing: the note you edited in the last 15 minutes, or a new one. It does the same when you come back after more than a minute away.
 - New: ⋮ › Account settings › "When I open DayForge on this phone" changes this or turns it off.

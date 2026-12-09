@@ -98,6 +98,16 @@ DayForge's address becomes **https://dayforge.mkcworkspace.com**. The domain's D
 5. **Send the old address to the new one (optional).** Vercel → Domains → the old `*.vercel.app` entry → Edit → *Redirect to* `dayforge.mkcworkspace.com` (308).
 6. **On each device:** open the new address, sign in once (sign-ins are kept per address), and on a phone add it to the home screen again and remove the old icon. Notes, tasks and the What's new history live on the account, so nothing else changes.
 
+## Where DayForge is hosted (since 2026-12-09)
+
+DayForge is the Vercel project **mkp-tools-dayforge** in the team **C3's projects** (next to the other mkp tools), at **https://dayforge.mkcworkspace.com**. The code stays here in `c1jumpw/mkp-tools`. Vercel's own Git hookup only sees repositories of the GitHub account that signs in to that team (c3jumpw), so GitHub Actions publishes instead: [`.github/workflows/deploy-dayforge.yml`](../.github/workflows/deploy-dayforge.yml) uploads this folder on every push to `main` that touches `dayforge/`, and again after the guides refresh.
+
+- **One-time setup:** a Vercel token for the C3 team saved as the repository secret `VERCEL_TOKEN` (steps at the top of the workflow file). Without it the workflow only warns.
+- **Publish by hand:** GitHub → Actions → *Deploy DayForge* → Run workflow.
+- **Undo a bad release:** Vercel → mkp-tools-dayforge → Deployments → Instant Rollback.
+- **Token expired?** The run fails and GitHub emails you. Make a new token and replace the secret.
+- Sections 4 and 5 above describe the original setup (the old project in the C1 Vercel account, now deleted) and are kept for reference.
+
 ## Where the database lives (since 2026-12-09)
 
 DayForge uses the shared **mkp-tools** Supabase project (`gnhrdsndmjswkmcmoamr`, c3jumpw's organization), in its own `dayforge` schema (`supabase/schema.sql` v2), next to PingPath, Circuit Book and My PD. The project URL and publishable key are hardcoded in `src/lib/supabaseClient.js`. Sections 1 and 2 above describe a standalone install and are kept for reference.
