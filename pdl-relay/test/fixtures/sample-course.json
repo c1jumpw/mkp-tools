@@ -1,0 +1,308 @@
+{
+ "schema": "mypd.course/v1",
+ "id": "security-foundations-sample",
+ "title": "Security Foundations (sample course)",
+ "provider": "My PD sample",
+ "courseUrl": "https://mypd.mkcworkspace.com/guide.html#study-buddy",
+ "language": "en",
+ "extractedOn": "2026-12-07",
+ "extractedBy": "Written for My PD's tests and guide; not from a real course.",
+ "scope": {
+  "included": "All three sections",
+  "excluded": []
+ },
+ "notes": [
+  "A small invented course used by the tests and the guide's screenshots.",
+  "Lecture 8 deliberately has no transcript.",
+  "Every lecture links to an invented video lesson with a time link. Lecture 4 also has chapters, materials and caption cues, so its moments are exact; the others are estimated from the transcript."
+ ],
+ "certification": {
+  "name": "Sample Security Certificate",
+  "exam": "DEMO-101",
+  "passingScore": 700,
+  "scale": "100-900",
+  "maxQuestions": 30,
+  "minutes": 30,
+  "questionFormats": [
+   "multiple-choice"
+  ],
+  "domains": [
+   {
+    "id": "1",
+    "name": "General concepts",
+    "weight": 25,
+    "objectives": [
+     {
+      "id": "1.1",
+      "title": "Compare types of security controls."
+     },
+     {
+      "id": "1.2",
+      "title": "Summarize fundamental security concepts."
+     },
+     {
+      "id": "1.4",
+      "title": "Explain cryptographic solutions."
+     }
+    ]
+   },
+   {
+    "id": "2",
+    "name": "Threats",
+    "weight": 35,
+    "objectives": [
+     {
+      "id": "2.2",
+      "title": "Explain common threat vectors."
+     },
+     {
+      "id": "2.4",
+      "title": "Analyze indicators of malicious activity."
+     }
+    ]
+   },
+   {
+    "id": "3",
+    "name": "Operations and risk",
+    "weight": 40,
+    "objectives": [
+     {
+      "id": "3.2",
+      "title": "Apply security principles to infrastructure."
+     },
+     {
+      "id": "4.8",
+      "title": "Explain incident response activities."
+     },
+     {
+      "id": "5.2",
+      "title": "Explain risk management."
+     }
+    ]
+   }
+  ]
+ },
+ "stats": {
+  "sections": 3,
+  "lectures": 9,
+  "lecturesWithTranscript": 8,
+  "quizzes": 0,
+  "videoMinutes": 62,
+  "transcriptCharacters": 4012
+ },
+ "sections": [
+  {
+   "number": 1,
+   "title": "Foundations",
+   "durationMin": 22,
+   "objectives": [
+    "1.1",
+    "1.2",
+    "1.4"
+   ],
+   "lectures": [
+    {
+     "kind": "lecture",
+     "number": 2,
+     "title": "Security controls",
+     "objective": "1.1",
+     "domain": "1",
+     "udemyId": null,
+     "url": "https://video.example.com/lessons/security-controls",
+     "durationMin": 7,
+     "transcriptStatus": "ok",
+     "transcript": "Security controls come in a few families. Technical controls are enforced by systems, such as firewalls, encryption and access lists. Managerial controls are the policies and risk decisions that guide everything else. Operational controls are carried out by people, like guards and awareness training. Physical controls protect the building itself, for example bollards, locks and an access control vestibule. When you see a question about a control, first decide which family it belongs to, then decide whether it prevents, detects or corrects.",
+     "timeLink": "https://video.example.com/lessons/security-controls?t={s}"
+    },
+    {
+     "kind": "lecture",
+     "number": 3,
+     "title": "Confidentiality, integrity and availability",
+     "objective": "1.2",
+     "domain": "1",
+     "udemyId": null,
+     "url": "https://video.example.com/lessons/confidentiality-integrity-and-availability",
+     "timeLink": "https://video.example.com/lessons/confidentiality-integrity-and-availability?t={s}",
+     "durationMin": 6,
+     "transcriptStatus": "ok",
+     "transcript": "The CIA triad is the starting point for almost every security decision. Confidentiality means only the right people can read the data. Integrity means the data has not been changed without permission, and hashing is the usual way to check it. Availability means the system is there when people need it, which is why we build redundancy and backups. Non-repudiation adds proof of who did something, usually with digital signatures."
+    },
+    {
+     "kind": "lecture",
+     "number": 4,
+     "title": "Hashing and salting",
+     "objective": "1.4",
+     "domain": "1",
+     "udemyId": null,
+     "url": "https://video.example.com/lessons/hashing-and-salting",
+     "format": "video",
+     "timeLink": "https://video.example.com/lessons/hashing-and-salting?t={s}",
+     "chapters": [
+      {
+       "title": "What a hash is",
+       "start": 0
+      },
+      {
+       "title": "Rainbow tables",
+       "start": 96
+      },
+      {
+       "title": "Salting",
+       "start": 175
+      }
+     ],
+     "resources": [
+      {
+       "title": "Hashing cheat sheet",
+       "url": "https://example.com/hashing-cheat-sheet.pdf",
+       "kind": "file",
+       "note": "One page, printable"
+      }
+     ],
+     "durationMin": 9,
+     "transcriptStatus": "ok",
+     "transcript": "A hash function turns any input into a fixed length digest, and the same input always gives the same digest. You cannot reverse a hash to get the original input back, which is why passwords are stored as hashes. Attackers use rainbow tables of precomputed hashes to crack common passwords quickly. A salt is a random value added to each password before hashing, so two users with the same password end up with different hashes. Salting defeats rainbow tables because the attacker would need a separate table for every salt.",
+     "cues": [
+      [
+       0,
+       "A hash function turns any input into a fixed length digest,"
+      ],
+      [
+       14,
+       "and the same input always gives the same digest."
+      ],
+      [
+       41,
+       "You cannot reverse a hash to get the original input back,"
+      ],
+      [
+       96,
+       "which is why passwords are stored as hashes."
+      ],
+      [
+       128,
+       "Attackers use rainbow tables of precomputed hashes to crack common passwords quickly."
+      ],
+      [
+       175,
+       "A salt is a random value added to each password before hashing,"
+      ],
+      [
+       236,
+       "so two users with the same password end up with different hashes."
+      ],
+      [
+       262,
+       "Salting defeats rainbow tables because the attacker would need a separate table for every salt."
+      ]
+     ]
+    }
+   ],
+   "quizzes": []
+  },
+  {
+   "number": 2,
+   "title": "Threats and cryptography",
+   "durationMin": 23,
+   "objectives": [
+    "1.4",
+    "2.2",
+    "2.4",
+    "3.2"
+   ],
+   "lectures": [
+    {
+     "kind": "lecture",
+     "number": 5,
+     "title": "Symmetric and asymmetric keys",
+     "objective": "1.4",
+     "domain": "1",
+     "udemyId": null,
+     "url": "https://video.example.com/lessons/symmetric-and-asymmetric-keys",
+     "timeLink": "https://video.example.com/lessons/symmetric-and-asymmetric-keys?t={s}",
+     "durationMin": 8,
+     "transcriptStatus": "ok",
+     "transcript": "Symmetric encryption uses one shared key for both encrypting and decrypting, and it is very fast. The hard part of symmetric encryption is getting the key to the other side safely. Asymmetric encryption uses a key pair, a public key that anyone can have and a private key that never leaves its owner. In a TLS handshake the client creates a symmetric session key, encrypts it with the server's public key and sends it across. Only the server's private key can decrypt it, and from then on both sides use the fast symmetric key."
+    },
+    {
+     "kind": "lecture",
+     "number": 6,
+     "title": "Phishing and social engineering",
+     "objective": "2.2",
+     "domain": "2",
+     "udemyId": null,
+     "url": "https://video.example.com/lessons/phishing-and-social-engineering",
+     "timeLink": "https://video.example.com/lessons/phishing-and-social-engineering?t={s}",
+     "durationMin": 7,
+     "transcriptStatus": "ok",
+     "transcript": "Phishing is an email that tricks someone into clicking a link or opening an attachment. Spear phishing targets one person or team with details that make the message believable. Smishing uses text messages and vishing uses phone calls. Social engineering works because it exploits trust, urgency and authority rather than a technical flaw. The best defense is regular awareness training plus a simple way to report suspicious messages."
+    },
+    {
+     "kind": "lecture",
+     "number": 7,
+     "title": "Indicators of malicious activity",
+     "objective": "2.4",
+     "domain": "2",
+     "udemyId": null,
+     "url": "https://video.example.com/lessons/indicators-of-malicious-activity",
+     "timeLink": "https://video.example.com/lessons/indicators-of-malicious-activity?t={s}",
+     "durationMin": 8,
+     "transcriptStatus": "ok",
+     "transcript": "Impossible travel is when the same account signs in from two places that are too far apart for the time between them. Account lockouts across many users at once can point to a password spraying attack. Missing logs or a gap in the logs is itself an indicator, because attackers often try to cover their tracks. Resource spikes, such as a sudden jump in outbound traffic, can mean data is being sent out. None of these prove an attack on their own, so analysts correlate them in a SIEM."
+    },
+    {
+     "kind": "lecture",
+     "number": 8,
+     "title": "Firewalls and segmentation",
+     "objective": "3.2",
+     "domain": "3",
+     "udemyId": null,
+     "url": "https://video.example.com/lessons/firewalls-and-segmentation",
+     "timeLink": "https://video.example.com/lessons/firewalls-and-segmentation?t={s}",
+     "durationMin": 0,
+     "transcriptStatus": "missing",
+     "transcript": ""
+    }
+   ],
+   "quizzes": []
+  },
+  {
+   "number": 3,
+   "title": "Operations and risk",
+   "durationMin": 17,
+   "objectives": [
+    "4.8",
+    "5.2"
+   ],
+   "lectures": [
+    {
+     "kind": "lecture",
+     "number": 9,
+     "title": "Incident response process",
+     "objective": "4.8",
+     "domain": "3",
+     "udemyId": null,
+     "url": "https://video.example.com/lessons/incident-response-process",
+     "timeLink": "https://video.example.com/lessons/incident-response-process?t={s}",
+     "durationMin": 9,
+     "transcriptStatus": "ok",
+     "transcript": "The incident response process starts with preparation, which means building the team, the tools and the playbooks before anything happens. Detection and analysis come next, when the team confirms an incident and works out its scope. Containment limits the damage, for example by isolating an infected host from the network. Eradication removes the cause, and recovery brings systems safely back into service. The last step is lessons learned, where the team reviews what happened and improves the plan."
+    },
+    {
+     "kind": "lecture",
+     "number": 10,
+     "title": "Quantitative risk",
+     "objective": "5.2",
+     "domain": "3",
+     "udemyId": null,
+     "url": "https://video.example.com/lessons/quantitative-risk",
+     "timeLink": "https://video.example.com/lessons/quantitative-risk?t={s}",
+     "durationMin": 8,
+     "transcriptStatus": "ok",
+     "transcript": "Single loss expectancy is the cost of one occurrence of a risk, and it equals the asset value multiplied by the exposure factor. The annualized rate of occurrence is how many times a year you expect the event to happen. Annualized loss expectancy equals the single loss expectancy multiplied by the annualized rate of occurrence. If a server is worth ten thousand dollars and a flood would destroy half of it, the single loss expectancy is five thousand dollars. If that flood is expected once every ten years, the annualized loss expectancy is five hundred dollars."
+    }
+   ],
+   "quizzes": []
+  }
+ ]
+}
