@@ -1,14 +1,14 @@
 # DayForge
 
-A personal time-blocking and forecasting app: dump tasks quickly, drag them into a day's timeline, keep pinned reminders always in view, mark tasks as personal or work, set up recurring tasks, and save reusable routine templates (e.g. "Morning Routine") you can drop into any day.
+A personal planner laid out like a calendar: dump tasks quickly, drag them onto a day or week, see your Google Calendar beside them, keep pinned reminders always in view, mark tasks as personal or work, set up recurring tasks, and save reusable routine templates (e.g. "Morning Routine") you can drop into any day.
 
 Your data is stored in a real database (Supabase), not browser localStorage — so it follows you across your phone, tablet, and laptop.
 
 ## What's included
 
-- **Quick add** — dump a list of tasks, one per line, into an unscheduled tray
-- **Timeline** — a day view (5am–11pm) you drag tasks into to block out time
-- **Forecast strip** — jump between today and the next 6 days, with a task count preview for each
+- **Planner** — a Google-Calendar-style Day or Week view (whole day, scrolls to now, red now-line), a side menu with a month to jump to any date, and drag-and-drop between hours, days, the all-day row and the Unscheduled panel (with Undo). Click an empty half hour to add a task there. On a phone: the week across the top, pinned chips, a + button and bottom tabs (Day / Unscheduled / Notes)
+- **Add a task** — dump a list of tasks, one per line, into Unscheduled (or pin them as reminders)
+- **Calendar connections** — show Google Calendar (or any iCal) events on the planner, and show DayForge's timed tasks in Google Calendar through a private link (see below)
 - **Pinned reminders** — always-visible items with no time slot
 - **Personal / Work tagging** on every task
 - **Recurring tasks** — daily, or weekly on chosen days, with per-day completion tracking
@@ -125,12 +125,43 @@ DayForge uses the shared **mkp-tools** Supabase project (`gnhrdsndmjswkmcmoamr`,
 - After an update, each person sees **What's new** once per account, with only the items meant for them (`[Admins]` lines go to admins only).
 - Every change to DayForge gets an entry at the top of `CHANGELOG.md` — the format is at the top of that file. `guides/run.py` (run automatically by GitHub Actions on every push) turns it into `public/guide/changelog.json`, which the app reads.
 
+## Calendar connections (Google Calendar)
+
+Set up once per project; everything is in this folder.
+
+1. **Database:** run `supabase/migrations/011_calendar_connections.sql` (mirrored in `schema.sql`). It adds `calendar_connections` (each person's pasted iCal links, RLS like every other table), `calendar_feeds` (one private token per person) and `feed_tasks(token)`, a security-definer function that returns that person's timed tasks for the token and nothing else.
+2. **Edge Functions** (Supabase → Edge Functions, or the CLI from this folder):
+   ```
+   npx supabase functions deploy dayforge-ical --project-ref gnhrdsndmjswkmcmoamr
+   npx supabase functions deploy dayforge-feed --project-ref gnhrdsndmjswkmcmoamr --no-verify-jwt
+   ```
+   - `dayforge-ical` (sign-in required): reads the caller's connection with *their* JWT and fetches the calendar server-side (browsers can't fetch Google's .ics because of CORS). https only, private network addresses refused, 15 s timeout, 5 MB cap. The app parses the result with `ical.js` (repeats, exceptions, time zones) in `src/lib/icalEvents.js`.
+   - `dayforge-feed` (no sign-in; the token is the key): `GET …/functions/v1/dayforge-feed?token=<uuid>&tz=<zone>` returns an .ics of timed tasks from 30 days back to 180 days ahead. Unknown tokens get an empty calendar. **Make a new link** in the app rotates the token.
+   - Neither uses the `service_role` key.
+3. People then use **⋮ › Calendar connections**. Until step 1 is done the dialog says it needs migration 011; the planner works either way.
+
+Google refreshes subscribed calendars on its own schedule (usually every few hours, sometimes a day), so DayForge → Google is never instant. That's what two-way sync would fix.
+
+## Two-way Google sync (planned, not built)
+
+Real two-way sync (edit in either place, both update within seconds) needs Google sign-in with the Calendar API, which needs an OAuth client that only the owner can create. Owner's one-time setup, in the Google Cloud console:
+
+1. Create a project (e.g. *DayForge*) and enable the **Google Calendar API** (APIs & Services → Library).
+2. **Google Auth Platform → Branding:** app name DayForge, your support email, app home page `https://dayforge.mkcworkspace.com`, authorized domain `mkcworkspace.com`.
+3. **Audience:** User type *External*; then **Publish app** (status *In production*). In *Testing*, Google expires the sign-in after 7 days. Unverified is fine for a personal app (under 100 users); you'll click through a "Google hasn't verified this app" notice once.
+4. **Data access:** add the scope `https://www.googleapis.com/auth/calendar.events`.
+5. **Clients → Create client → Web application:** authorized JavaScript origin `https://dayforge.mkcworkspace.com`, authorized redirect URI `https://dayforge.mkcworkspace.com/google-callback`.
+6. Share the **Client ID** (it's public). Put the **Client secret** and a random 32-byte key yourself in Supabase → Edge Functions → Secrets as `GOOGLE_CLIENT_SECRET` and `GOOGLE_TOKEN_KEY`. Never paste these in chat or the repo.
+
+Then the build: migration 012 (a per-person Google link with the refresh token encrypted by `GOOGLE_TOKEN_KEY`, plus sync state), an Edge Function `dayforge-google` (code exchange, token refresh, incremental sync with Google's sync tokens, create/update/delete in both directions), a **Connect Google** button replacing the iCal paste for Google users, and Google events editable from their popover. The iCal links stay for Outlook/Apple and as a fallback.
+
 ## Notes on the design
 
-Time is stored precisely (exact start time + duration) even though the timeline UI snaps drag-and-drop to the hour — open a task's edit screen to fine-tune it to the exact minute. Recurring tasks are stored once and expanded on the fly, with completion tracked per-date so checking off "Monday's gym session" doesn't affect other weeks.
+Time is stored precisely (exact start time + duration) even though the calendar snaps drag-and-drop to the hour (clicking an empty spot picks the half hour) — open a task's edit screen to fine-tune it to the exact minute. Recurring tasks are stored once and expanded on the fly, with completion tracked per-date so checking off "Monday's gym session" doesn't affect other weeks.
 
 ## Tech stack
 
 - React + Vite + Tailwind CSS v4
 - Supabase (Postgres + Auth) for storage
 - @dnd-kit for drag-and-drop
+- ical.js for reading connected calendars; Supabase Edge Functions (Deno) for fetching them and serving the DayForge link

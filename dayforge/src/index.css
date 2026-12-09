@@ -1,7 +1,7 @@
 /**
  * =============================================================================
  * FILE: src/index.css
- * VERSION: v3 (previously v1-v2 — see REVISION HISTORY below)
+ * VERSION: v4 (previously v1-v3 — see REVISION HISTORY below)
  * =============================================================================
  * PURPOSE
  *   Global design tokens (the "forge" theme: dark graphite + steel + ember)
@@ -32,6 +32,12 @@
  *       its own neutral surface tokens (--k-*) and the note color shades
  *       (--note-<key>, see lib/noteColors.js), for dark and light. The rest
  *       of the app keeps the forge theme.
+ *   v4 (2026-12-09) — calendar-style planner: the whole app now uses the
+ *       calm Notes look. The --color-* tokens are retuned to the same
+ *       neutral surfaces (ember stays the brand/personal accent, work turns
+ *       blue), .plate is a flat card with a hairline border (no bevel or
+ *       stripe), and `.k-ui` is an alias of the `.keep-notes` scope for the
+ *       planner. Category colors for calendar blocks: --cat-*.
  * =============================================================================
  */
 
@@ -44,19 +50,19 @@
  * override below work without touching component code.
  * ------------------------------------------------------------------------- */
 @theme {
-  --color-ink: #1B1D22;             /* app background */
-  --color-surface: #24272E;         /* card/plate background (base) */
-  --color-surface-raised: #2C3038;  /* card/plate background (raised/hover) */
-  --color-line: #363B45;            /* borders, dividers */
-  --color-steel: #5B8AA6;           /* "work" category accent */
-  --color-steel-soft: #3E5A6C;      /* muted steel, e.g. selection bg */
-  --color-ember: #E8622C;           /* "personal" category accent + primary CTA */
-  --color-ember-soft: #7A3B23;      /* muted ember, e.g. selection bg */
-  --color-paper: #F0EDE6;           /* primary text color */
-  --color-muted: #9BA0AA;           /* secondary/disabled text */
-  --color-good: #6B9E78;            /* success/complete/pinned accent */
+  --color-ink: #202124;             /* app background */
+  --color-surface: #2d2e30;         /* cards, dialogs */
+  --color-surface-raised: #35363a;  /* hover / raised */
+  --color-line: #3c4043;            /* borders, dividers */
+  --color-steel: #8ab4f8;           /* "work" category accent */
+  --color-steel-soft: #23364f;      /* muted work, e.g. selection bg */
+  --color-ember: #f07c4b;           /* "personal" category accent + primary action */
+  --color-ember-soft: #5a2f1e;      /* muted ember, e.g. selection bg */
+  --color-paper: #e8eaed;           /* primary text color */
+  --color-muted: #9aa0a6;           /* secondary/disabled text */
+  --color-good: #81c995;            /* success/complete accent */
 
-  --font-display: "Barlow Condensed", sans-serif;
+  --font-display: "Barlow Condensed", sans-serif; /* the DayForge wordmark only */
   --font-body: "Inter", sans-serif;
   --font-mono: "IBM Plex Mono", monospace;
 }
@@ -71,17 +77,17 @@
  * when the attribute is present.
  * ------------------------------------------------------------------------- */
 :root[data-theme='light'] {
-  --color-ink: #EDEAE2;             /* app background (warm paper, not stark white) */
-  --color-surface: #FFFFFF;
-  --color-surface-raised: #F7F4EC;
-  --color-line: #DBD5C7;
-  --color-steel: #3E6E88;           /* darkened for contrast on light bg */
-  --color-steel-soft: #C7DAE2;
-  --color-ember: #C94E1D;           /* darkened for contrast on light bg */
-  --color-ember-soft: #F0C6AE;
-  --color-paper: #201C16;           /* primary text — dark, warm near-black */
-  --color-muted: #767066;
-  --color-good: #3F7A4E;
+  --color-ink: #ffffff;             /* app background */
+  --color-surface: #ffffff;
+  --color-surface-raised: #f1f3f4;
+  --color-line: #dadce0;
+  --color-steel: #1a73e8;           /* work */
+  --color-steel-soft: #d2e3fc;
+  --color-ember: #c94e1d;           /* personal + primary action */
+  --color-ember-soft: #fbe0d3;
+  --color-paper: #202124;           /* primary text */
+  --color-muted: #5f6368;
+  --color-good: #188038;
 }
 
 html, body, #root {
@@ -108,23 +114,14 @@ body {
   scrollbar-color: var(--color-line) transparent;
 }
 
-/* Beveled "forged plate" look for scheduled task blocks and cards.
-   --accent (set inline per-component via style={{'--accent': ...}}) controls
-   the left edge stripe color; falls back to steel if not provided. */
+/* Cards and dialogs (v4: flat, hairline border — the bevel and the left
+   stripe are gone). --accent is no longer drawn; components that need a
+   category color use --cat-* below. */
 .plate {
   position: relative;
-  background: linear-gradient(180deg, var(--color-surface-raised) 0%, var(--color-surface) 100%);
+  background: var(--color-surface);
   border: 1px solid var(--color-line);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,0.06), 0 1px 3px rgba(0,0,0,0.4);
-}
-
-.plate::before {
-  content: "";
-  position: absolute;
-  left: 0; top: 0; bottom: 0;
-  width: 3px;
-  border-radius: 3px 0 0 3px;
-  background: var(--accent, var(--color-steel));
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
 }
 
 .blueprint-tick {
@@ -158,7 +155,7 @@ body {
  * the light block follows the app's theme toggle. --note-<key> must exist
  * for every key in lib/noteColors.js.
  * ------------------------------------------------------------------------- */
-.keep-notes {
+.keep-notes, .k-ui {
   --k-bg: #202124;              /* page and plain-card background */
   --k-elevated: #2d2e30;        /* menus, dialogs, open note without a color */
   --k-search: #525355;          /* search field at rest */
@@ -189,12 +186,21 @@ body {
   --note-brown: #4a4236;
   --note-gray: #3a3b3e;
 
+  /* Calendar blocks (planner): fill + edge per category, and Google events. */
+  --cat-personal: #f07c4b;
+  --cat-personal-bg: #4a2a1d;
+  --cat-work: #8ab4f8;
+  --cat-work-bg: #1f3350;
+  --cat-ext: #9aa0a6;
+  --cat-ext-bg: #303134;
+  --k-now: #ea4335;             /* the current-time line */
+
   background: var(--k-bg);
   color: var(--k-text);
   font-family: var(--font-body);
 }
 
-:root[data-theme='light'] .keep-notes {
+:root[data-theme='light'] :is(.keep-notes, .k-ui) {
   --k-bg: #ffffff;
   --k-elevated: #ffffff;
   --k-search: #f1f3f4;
@@ -224,17 +230,27 @@ body {
   --note-pink: #f4dcdd;
   --note-brown: #e6ded0;
   --note-gray: #e9e9ec;
+
+  --cat-personal: #c94e1d;
+  --cat-personal-bg: #fde4d8;
+  --cat-work: #1a73e8;
+  --cat-work-bg: #e3edfd;
+  --cat-ext: #5f6368;
+  --cat-ext-bg: #f1f3f4;
+  --k-now: #d93025;
 }
 
-.keep-notes ::selection { background: rgba(242, 180, 60, 0.35); color: inherit; }
-.keep-notes :focus-visible { outline: 2px solid var(--k-accent); outline-offset: 1px; }
+:is(.keep-notes, .k-ui) ::selection { background: rgba(242, 180, 60, 0.35); color: inherit; }
+:is(.keep-notes, .k-ui) :focus-visible { outline: 2px solid var(--k-accent); outline-offset: 1px; }
 /* Typing fields show their caret, not a focus ring (the ring is for buttons and cards). */
-.keep-notes input[type='text']:focus-visible,
-.keep-notes input[type='search']:focus-visible,
-.keep-notes textarea:focus-visible { outline: none; }
-.keep-notes a { color: inherit; text-decoration: underline; text-decoration-color: var(--k-muted); }
-.keep-notes input::placeholder,
-.keep-notes textarea::placeholder { color: var(--k-muted); opacity: 1; }
+:is(.keep-notes, .k-ui) input:not([type]):focus-visible,
+:is(.keep-notes, .k-ui) input[type='text']:focus-visible,
+:is(.keep-notes, .k-ui) input[type='url']:focus-visible,
+:is(.keep-notes, .k-ui) input[type='search']:focus-visible,
+:is(.keep-notes, .k-ui) textarea:focus-visible { outline: none; }
+:is(.keep-notes, .k-ui) a { color: inherit; text-decoration: underline; text-decoration-color: var(--k-muted); }
+:is(.keep-notes, .k-ui) input::placeholder,
+:is(.keep-notes, .k-ui) textarea::placeholder { color: var(--k-muted); opacity: 1; }
 
 /* Round 40px icon button used across the Notes screen. */
 .k-icon-btn {

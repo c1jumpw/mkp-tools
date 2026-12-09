@@ -1,13 +1,13 @@
 <title>DayForge Guide</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta name="description" content="How to use DayForge: planning a day, notes, routines, calendar export, menus and settings, plus the owner's admin jobs.">
+<meta name="description" content="How to use DayForge: the day and week planner, notes, routines, Google Calendar, menus and settings, plus the owner's admin jobs.">
 <!--
   =============================================================================
   FILE: dayforge guide (source: src/dayforge.src.html -> build_guides.py)
-  VERSION: v4 (2026-12-09; v3 2026-12-09; v2 2026-11-18; v1 2026-10-30)
+  VERSION: v5 (2026-12-09; v4 2026-12-09; v3 2026-12-09; v2 2026-11-18; v1 2026-10-30)
   PURPOSE
     Visual user guide for DayForge. Two audiences:
-      - Everyday use: planning, notes, routines, export, menus.
+      - Everyday use: planner, notes, routines, Google Calendar, menus.
       - Owner / admin: hosting, publishing updates, database updates,
         account security, troubleshooting.
     DayForge has ONE sign-in, so "admin" means the owner's upkeep jobs,
@@ -24,7 +24,8 @@
     - Section filtering (Everyone / Everyday / Admin) and the remembered
       choice use localStorage inside try/catch; the page works without it.
     - Note labels need database update 008; titles, Archive and Trash
-      need 010 (both already applied in the mkp-tools project).
+      need 010; Calendar connections need 011 plus the two calendar
+      functions (dayforge-ical, dayforge-feed).
   REVISION HISTORY
     v1 — initial guide.
     v2 — moved into the repo (guides/) so screenshots refresh on every
@@ -37,6 +38,13 @@
     v4 — 2026-12-09: Notes chapter rewritten for the Keep-style Notes
          screen (side menu, cards, open note, phone layout, Archive and
          Trash, Edit labels); migration 010 in A3.
+    v5 — 2026-12-09: calendar-style planner. Chapters 02–05 rewritten
+         (Day and Week views, side menu with month, Add a task, the
+         Unscheduled list, the grid, the new task card, phone layout);
+         new chapter 09 "Google Calendar" (calendar connections, the
+         private DayForge link, export); the ⋮ menu gains Calendar
+         connections; migration 011 and the calendar functions in A1, A3
+         and A5.
   =============================================================================
 -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -300,7 +308,7 @@ footer { border-top: 1px solid var(--line); padding-block: 22px 40px; color: var
   <div class="hero">
     <p class="eyebrow">Help &amp; guide</p>
     <h1>Plan the day. <em>Catch the rest.</em></h1>
-    <p class="lede">DayForge puts your day on a timeline, keeps quick notes next to it, and shows the same plan on your phone and computer. This guide walks through every screen, menu and setting with real screenshots. The numbers on each picture match the list beside it.</p>
+    <p class="lede">DayForge lays out your day or week like a calendar, keeps the tasks that don't have a time yet beside it, holds your notes, and shows the same plan on your phone and computer. This guide walks through every screen, menu and setting with real screenshots. The numbers on each picture match the list beside it.</p>
     <p class="meta">Updated {{UPDATED}} · Screenshots are retaken automatically with each update, using example data</p>
     <p class="hero-ctas"><a class="btn-tour" href="tour.html">Take the getting-started tour →</a></p>
     {{WHATS_NEW}}
@@ -309,10 +317,10 @@ footer { border-top: 1px solid var(--line); padding-block: 22px 40px; color: var
         <h2>Everyday use <span class="tag tag--user">Everyone</span></h2>
         <p>For whoever plans with DayForge day to day.</p>
         <ul>
-          <li>Capture tasks and drop them onto a timeline</li>
+          <li>A day or week calendar: add tasks and drag them into place</li>
           <li>Pinned reminders, repeating tasks and routines</li>
           <li>Notes with labels, colors, voice notes and files</li>
-          <li>Export a day or week to Google Calendar or Outlook</li>
+          <li>Google Calendar events in DayForge, and DayForge in Google Calendar</li>
         </ul>
       </div>
       <div class="role" data-for="admin">
@@ -336,14 +344,14 @@ footer { border-top: 1px solid var(--line); padding-block: 22px 40px; color: var
     <p>Everyday use</p>
     <ol data-for="user">
       <li><a href="#sign-in"><span>01</span>Sign in &amp; install</a></li>
-      <li><a href="#dashboard"><span>02</span>The dashboard</a></li>
-      <li><a href="#plan"><span>03</span>Plan a day</a></li>
+      <li><a href="#planner"><span>02</span>The planner</a></li>
+      <li><a href="#plan"><span>03</span>Plan your day</a></li>
       <li><a href="#task"><span>04</span>Task details</a></li>
       <li><a href="#pinned"><span>05</span>Pinned reminders</a></li>
       <li><a href="#routines"><span>06</span>Repeats &amp; routines</a></li>
       <li><a href="#notes"><span>07</span>Notes</a></li>
       <li><a href="#voice"><span>08</span>Voice notes &amp; files</a></li>
-      <li><a href="#export"><span>09</span>Export to a calendar</a></li>
+      <li><a href="#calendars"><span>09</span>Google Calendar</a></li>
       <li><a href="#menu"><span>10</span>Menu &amp; account</a></li>
       <li><a href="#whats-new"><span>11</span>What's new</a></li>
     </ol>
@@ -371,7 +379,7 @@ footer { border-top: 1px solid var(--line); padding-block: 22px 40px; color: var
         <ol class="legend">
           <li><span><b>Email</b> the address on the DayForge account.</span></li>
           <li><span><b>Password</b> change it later under Menu › Account settings.</span></li>
-          <li><span><b>Sign in</b> opens your dashboard with today selected.</span></li>
+          <li><span><b>Sign in</b> opens the planner on today.</span></li>
         </ol>
       </figure>
       <h3>Put it on your home screen</h3>
@@ -381,125 +389,154 @@ footer { border-top: 1px solid var(--line); padding-block: 22px 40px; color: var
         <li><b>Android:</b> open it in Chrome, tap <b>⋮</b>, then <b>Add to Home screen</b> (or <b>Install app</b>).</li>
         <li><b>Computer:</b> bookmark it, or in Chrome use the install icon in the address bar.</li>
       </ol>
-      <div class="note"><strong>Good to know</strong>Everything you add is saved to your account, not to the device, so your phone and computer always show the same plan. The only thing each device remembers on its own is light or dark mode.</div>
+      <div class="note"><strong>Good to know</strong>Everything you add is saved to your account, not to the device, so your phone and computer always show the same plan. Each device remembers only how you like the screen: light or dark, Day or Week, and which side panels are open.</div>
     </section>
 
-    <section class="chapter" id="dashboard" data-for="user">
-      <div class="chapter-head"><span class="num">02</span><h2>The dashboard</h2><span class="tag tag--user">Everyday</span></div>
-      <p>Everything happens on one screen. On a computer the panels sit side by side; on a phone they stack.</p>
-      <figure class="shot" data-src="dashboard" data-alt="DayForge dashboard on a computer">
-        <figcaption><b>Dashboard on a computer.</b> Today is selected; the timeline shows its blocks and the tray holds tasks without a time.</figcaption>
+    <section class="chapter" id="planner" data-for="user">
+      <div class="chapter-head"><span class="num">02</span><h2>The planner</h2><span class="tag tag--user">Everyday</span></div>
+      <p>The planner works like a calendar. Your day (or week) runs down the middle, hour by hour; tasks that don't have a time yet wait on the right; the side menu on the left takes you everywhere else.</p>
+      <figure class="shot" data-src="planner" data-alt="The DayForge planner on a computer, Day view">
+        <figcaption><b>The planner on a computer,</b> today in Day view. Next to the Unscheduled button: the sun or moon switches light and dark, and ⋮ is the menu (section 10).</figcaption>
         <ol class="legend">
-          <li><span><b>Quick add</b> type several tasks at once, one per line. They land in the tray.</span></li>
-          <li><span><b>Pinned</b> reminders that stay in view with no time slot.</span></li>
-          <li><span><b>Forecast</b> the next 7 days with a task count each. Tap a day to plan it.</span></li>
-          <li><span><b>Date</b> the day you're looking at. Use <kbd>‹</kbd> <kbd>›</kbd> to step a day back or forward.</span></li>
-          <li><span><b>Timeline</b> 5 AM to 11 PM. Each block is as tall as the task is long.</span></li>
-          <li><span><b>Tray</b> tasks that don't have a time yet.</span></li>
+          <li><span><b>Main menu</b> shows the side menu in full, or as icons only to give the calendar more room.</span></li>
+          <li><span><b>New task</b> opens a blank task at 9 AM on the day you're looking at.</span></li>
+          <li><span><b>The month.</b> Click a day to jump to it; <kbd>‹</kbd> <kbd>›</kbd> change the month.</span></li>
+          <li><span><b>Side menu:</b> Planner, Notes (the number counts notes not yet turned into tasks), Routines, Export and Calendars.</span></li>
+          <li><span><b>Today</b> brings you back to today.</span></li>
+          <li><span><kbd>‹</kbd> <kbd>›</kbd> step a day back or forward (a week, in Week view).</span></li>
+          <li><span><b>Day or Week.</b> Each device remembers your choice.</span></li>
+          <li><span><b>Unscheduled</b> shows or hides the panel on the right. The number counts tasks waiting for a time.</span></li>
+          <li><span><b>Google Calendar events</b> in their calendar's color, with a small calendar icon. Click one for its details (section 09).</span></li>
+          <li><span><b>Add a task:</b> type and press Enter (section 03).</span></li>
+          <li><span><b>Pinned and Unscheduled:</b> reminders that stay in view, and tasks without a time.</span></li>
         </ol>
       </figure>
-      <h3>The top bar</h3>
-      <figure class="shot" data-src="header" data-alt="DayForge top bar buttons">
-        <figcaption><b>Top bar.</b> On a phone the buttons wrap onto two rows.</figcaption>
-        <ol class="legend">
-          <li><span><b>Theme</b> switch between light and dark. Each device remembers its own choice.</span></li>
-          <li><span><b>Routines</b> saved sets of tasks you can drop onto any day (section 06).</span></li>
-          <li><span><b>Notes</b> your notepad. The number counts notes not yet turned into tasks.</span></li>
-          <li><span><b>Export</b> download a day or week for your calendar (section 09).</span></li>
-          <li><span><b>+ New task</b> opens a blank task with every option.</span></li>
-          <li><span><b>⋮ Menu</b> Account settings, Refresh app, Getting started tour, Help &amp; guide, Sign out (section 10).</span></li>
-        </ol>
-      </figure>
+      <p>A red line marks the time right now, and the planner opens scrolled to it.</p>
       <div class="pair">
-        <figure class="shot" data-src="phone-dashboard" data-alt="DayForge on a phone">
-          <figcaption><b>On a phone,</b> Forecast, Timeline and Tray come first; Quick add and Pinned follow underneath.</figcaption>
+        <figure class="shot" data-src="planner-week" data-alt="The planner in Week view">
+          <figcaption><b>Week view:</b> Sunday to Saturday, side by side.</figcaption>
+          <ol class="legend">
+            <li><span><b>Week</b> is selected; <b>Day</b> goes back.</span></li>
+            <li><span><kbd>›</kbd> the next week; <kbd>‹</kbd> the one before.</span></li>
+            <li><span><b>Click a day's name</b> to open that day in Day view.</span></li>
+          </ol>
         </figure>
-        <figure class="shot" data-src="dashboard-light" data-alt="DayForge in light mode">
-          <figcaption><b>Light mode</b> uses the same layout. Tap the sun or moon button to switch.</figcaption>
+        <figure class="shot" data-src="planner-light" data-alt="The planner in light mode">
+          <figcaption><b>Light mode</b> uses the same layout. Click the sun or moon button to switch.</figcaption>
         </figure>
+      </div>
+      <h3>On a phone</h3>
+      <div class="pair">
+        <figure class="shot" data-src="phone-planner" data-alt="The planner on a phone">
+          <figcaption><b>The planner on a phone</b> shows one day, with the week across the top.</figcaption>
+          <ol class="legend">
+            <li><span><b>Menu:</b> the month, New task, Routines, Export and Calendars.</span></li>
+            <li><span><b>The month name:</b> tap it to pick any date.</span></li>
+            <li><span><b>Today</b> brings you back to today.</span></li>
+            <li><span><b>The week.</b> Tap a day to see it; <kbd>‹</kbd> <kbd>›</kbd> move a week. A dot marks days with tasks.</span></li>
+            <li><span><b>Pinned reminders</b> stay in view above the day. Tap one to open it.</span></li>
+            <li><span><b>Grip</b> <kbd>⠿</kbd>: press and drag to move a task. Tap anywhere else on it to open it. Scrolling never moves a task.</span></li>
+            <li><span><b>+</b> starts a new task at the next hour.</span></li>
+            <li><span><b>Unscheduled:</b> tasks without a time, plus Pinned, with Add a task at the top. <b>Notes</b> is next to it.</span></li>
+          </ol>
+        </figure>
+        <div>
+          <div class="note"><strong>Tablets</strong>On a tablet the side menu shows as icons and the Unscheduled panel slides in over the calendar when you open it.</div>
+          <div class="note"><strong>Straight to a note</strong>On a phone, DayForge can open on a note instead of the planner (section 07). Choose which in ⋮ › Account settings.</div>
+        </div>
       </div>
     </section>
 
     <section class="chapter" id="plan" data-for="user">
-      <div class="chapter-head"><span class="num">03</span><h2>Plan a day</h2><span class="tag tag--user">Everyday</span></div>
-      <p>Tasks move from left to right: you capture them, they wait in the tray, and you give them a slot on the timeline.</p>
-      <div class="flow" role="img" aria-label="Capture, then tray, then timeline, then done or export">
-        <div class="node"><b>Capture</b><small>Quick add, + New task, or a note turned into a task</small></div>
+      <div class="chapter-head"><span class="num">03</span><h2>Plan your day</h2><span class="tag tag--user">Everyday</span></div>
+      <p>Tasks move from left to right: you add them, they wait in Unscheduled, and you give them a place on the calendar.</p>
+      <div class="flow" role="img" aria-label="Add, then Unscheduled, then the calendar, then done">
+        <div class="node"><b>Add</b><small>Add a task, New task, a click on the calendar, or a note turned into a task</small></div>
         <span class="arrow" aria-hidden="true">→</span>
-        <div class="node alt"><b>Tray</b><small>Waiting for a time</small></div>
+        <div class="node alt"><b>Unscheduled</b><small>Waiting for a time</small></div>
         <span class="arrow" aria-hidden="true">→</span>
-        <div class="node"><b>Timeline</b><small>Dragged or given a date and start time</small></div>
+        <div class="node"><b>Calendar</b><small>Dragged into place, or given a date and time</small></div>
         <span class="arrow" aria-hidden="true">→</span>
-        <div class="node done"><b>Done</b><small>Tick it off, or export it to your calendar</small></div>
+        <div class="node done"><b>Done</b><small>Mark it done. It also shows in Google Calendar if you've linked it</small></div>
       </div>
 
-      <h3>1 · Capture with Quick add</h3>
-      <figure class="shot" data-src="quickadd" data-alt="Quick add panel with three tasks typed in">
-        <figcaption><b>Quick add</b> turns each line into its own task.</figcaption>
-        <ol class="legend">
-          <li><span><b>Type one task per line.</b> Paste a whole list if you like.</span></li>
-          <li><span><b>Personal or Work</b> applies to every line you're adding.</span></li>
-          <li><span><b>Todo, Reminder or Event</b> also applies to every line.</span></li>
-          <li><span><b>Add to tray</b> creates the tasks. Open any of them later to add details.</span></li>
-        </ol>
-      </figure>
-
-      <h3>2 · Give a task a time</h3>
+      <h3>1 · Add tasks</h3>
       <div class="pair">
-        <figure class="shot" data-src="tray" data-alt="Tray with three unscheduled tasks">
-          <figcaption><b>Tray.</b> Two ways to schedule a task.</figcaption>
+        <figure class="shot" data-src="add-task" data-alt="Add a task with three tasks typed in">
+          <figcaption><b>Add a task</b> (top of the Unscheduled panel) turns each line into its own task.</figcaption>
           <ol class="legend">
-            <li><span><b>Tap the name</b> to open it, tick <b>Give this a date and time block</b>, pick the date and start time. Easiest on a phone.</span></li>
-            <li><span><b>Drag the handle</b> <kbd>⠿</kbd> onto the timeline at the hour you want. Only the handle drags, so scrolling never moves a task by accident.</span></li>
-            <li><span><b>Clear tray</b> removes everything in the tray after you confirm.</span></li>
+            <li><span><b>Type a task and press Enter.</b> Paste a list to add one task per line.</span></li>
+            <li><span><b>Personal or Work</b> for everything you're adding.</span></li>
+            <li><span><b>To-do, Reminder or Event</b>, likewise.</span></li>
+            <li><span><b>Pin</b> makes it a pinned reminder instead (section 05).</span></li>
+            <li><span><b>Add</b> does the same as Enter. New tasks land in Unscheduled.</span></li>
           </ol>
         </figure>
-        <figure class="shot" data-src="timeline" data-alt="Timeline task blocks">
-          <figcaption><b>Timeline blocks.</b> Overlapping tasks sit side by side.</figcaption>
+        <div>
+          <div class="note"><strong>Or click the calendar</strong>Click an empty spot on the calendar to add a task right there: the half hour you click becomes its start time. <b>New task</b> does the same at 9 AM; on a phone, <b>+</b> uses the next hour.</div>
+        </div>
+      </div>
+
+      <h3>2 · Give tasks a time</h3>
+      <div class="pair">
+        <figure class="shot" data-src="unscheduled" data-alt="The Unscheduled list">
+          <figcaption><b>Unscheduled.</b> The pointer is resting on "Call the dentist".</figcaption>
           <ol class="legend">
-            <li><span><b>Checkbox</b> marks the task done; it's struck through.</span></li>
-            <li><span><b>Tap the name</b> to open its details.</span></li>
-            <li><span><b>↻</b> means it repeats.</span></li>
-            <li><span><b>✕</b> deletes the task after you confirm.</span></li>
-            <li><span><b>Drag handle</b> moves it to another hour, or drop it on the tray to unschedule it.</span></li>
+            <li><span><b>Circle</b> marks it done.</span></li>
+            <li><span><b>Click a task</b> to open it and turn on <b>Date and time</b>. Or drag it onto the calendar at the hour you want: with a mouse drag the whole row, on a phone use the grip <kbd>⠿</kbd>.</span></li>
+            <li><span><b>Bin</b> deletes it, after you confirm. It appears when you point at a task.</span></li>
+            <li><span><b>Clear all</b> removes every unscheduled task, after you confirm.</span></li>
+          </ol>
+        </figure>
+        <figure class="shot" data-src="grid" data-alt="Tasks and events on the calendar">
+          <figcaption><b>On the calendar,</b> a block is as tall as the task is long. Overlapping tasks sit side by side.</figcaption>
+          <ol class="legend">
+            <li><span><b>Circle</b> marks it done. A repeating task is done for that day only.</span></li>
+            <li><span><b>Click a block</b> to open it; drag it to another time or day. <b>↻</b> means it repeats.</span></li>
+            <li><span><b>All-day events</b> from Google Calendar sit in the top row.</span></li>
+            <li><span><b>Google Calendar events</b> can't be moved here; click one for its details.</span></li>
+            <li><span><b>Click an empty spot</b> to add a task that starts there.</span></li>
+            <li><span><b>All day:</b> drop a task here to give it a date but no time.</span></li>
           </ol>
         </figure>
       </div>
-      <div class="note"><strong>Moved something by mistake?</strong>After every drag, an <b>Undo</b> button appears at the bottom of the screen for 6 seconds. Tap it to put the task back where it was.</div>
+      <div class="note"><strong>Moved something by mistake?</strong>After every drag, an <b>Undo</b> button appears at the bottom of the screen for a few seconds. To take a task's time away, drag it onto the Unscheduled panel.</div>
     </section>
 
     <section class="chapter" id="task" data-for="user">
       <div class="chapter-head"><span class="num">04</span><h2>Task details</h2><span class="tag tag--user">Everyday</span></div>
-      <p>Tap any task, or <b>+ New task</b>, to open its details. On a phone this opens full screen.</p>
-      <figure class="shot" data-src="task" data-alt="Edit task window">
-        <figcaption><b>Edit task.</b> Changes to an existing task save on their own; a small <b>Saving…</b> then <b>Saved</b> shows while it does.</figcaption>
+      <p>Click any task, or <b>New task</b>, to open its card. On a phone it opens full screen.</p>
+      <figure class="shot" data-src="task" data-alt="An open task">
+        <figcaption><b>An open task.</b> Changes to an existing task save on their own; <b>Saving…</b> then <b>Saved</b> shows at the top while it does.</figcaption>
         <ol class="legend">
-          <li><span><b>Title and Notes.</b> Notes can hold a list, links or anything else.</span></li>
-          <li><span><b>Record voice note</b> attaches a recording (section 08). Save a new task first.</span></li>
-          <li><span><b>Add file</b> attaches photos, PDFs or any other file, with a label.</span></li>
-          <li><span><b>Type and Category:</b> To-do, Reminder or Event; Personal or Work.</span></li>
-          <li><span><b>Pin as a general reminder</b> moves it to Pinned with no time slot.</span></li>
-          <li><span><b>Give this a date and time block.</b> Untick to send it to the tray.</span></li>
-          <li><span><b>Duration</b> in hours and minutes.</span></li>
-          <li><span><b>End time.</b> Change either one and the other updates to match.</span></li>
+          <li><span><b>Close</b> saves and closes. Esc, or a click outside the card, does the same.</span></li>
+          <li><span><b>Delete task</b>, after you confirm.</span></li>
+          <li><span><b>Save</b> (<b>Add task</b> for a new one).</span></li>
+          <li><span><b>Title.</b></span></li>
+          <li><span><b>To-do, Reminder or Event;</b> <b>Personal or Work</b> (the block's color).</span></li>
+          <li><span><b>Date and time.</b> Turn it off to send the task to Unscheduled.</span></li>
+          <li><span><b>Date, start and end time, and length.</b> Change one and the others follow.</span></li>
           <li><span><b>Repeats:</b> Doesn't repeat, Daily, or Weekly on the days you pick.</span></li>
-          <li><span><b>Send to tray</b> clears the time and puts it back in the tray.</span></li>
-          <li><span><b>Save changes</b> (or <b>Add task</b> for a new one) and close.</span></li>
-          <li><span><b>Delete</b> removes the task for good.</span></li>
+          <li><span><b>Pin as a reminder:</b> always in view, with no time slot (section 05).</span></li>
+          <li><span><b>Notes:</b> a list, links or anything else.</span></li>
+          <li><span><b>Record voice note</b> (section 08). Add a new task first.</span></li>
+          <li><span><b>Add file:</b> photos, PDFs or any other file, with a label.</span></li>
+          <li><span><b>Move to Unscheduled</b> takes away its time (and any repeat) and closes the card.</span></li>
         </ol>
       </figure>
     </section>
 
     <section class="chapter" id="pinned" data-for="user">
       <div class="chapter-head"><span class="num">05</span><h2>Pinned reminders</h2><span class="tag tag--user">Everyday</span></div>
-      <p>Use Pinned for things to keep in mind that don't belong at a particular time: a deadline next month, a birthday this weekend.</p>
-      <figure class="shot" data-src="pinned" data-alt="Pinned reminders panel">
-        <figcaption><b>Pinned.</b> Tap a reminder's text to open it with all the task options.</figcaption>
+      <p>Use Pinned for things to keep in mind that don't belong at a particular time: a deadline next month, a birthday this weekend. They sit at the top of the Unscheduled panel, and on a phone above the day.</p>
+      <figure class="shot" data-src="pinned" data-alt="Adding a pinned reminder">
+        <figcaption><b>Pinning a reminder.</b> You can also pin any task from its card with <b>Pin as a reminder</b>.</figcaption>
         <ol class="legend">
-          <li><span><b>Pin a reminder…</b> type it here.</span></li>
-          <li><span><b>Pin</b> adds it to the list.</span></li>
-          <li><span><b>Checkbox</b> marks it done; <b>✕</b> removes it.</span></li>
-          <li><span><b>Clear all</b> removes every pinned reminder after you confirm.</span></li>
+          <li><span><b>Pin</b> turned on in Add a task.</span></li>
+          <li><span><b>Type the reminder.</b></span></li>
+          <li><span><b>Pin</b> adds it (or press Enter).</span></li>
+          <li><span><b>A pinned reminder.</b> Click it to open it; the circle marks it done; the bin deletes it.</span></li>
+          <li><span><b>Clear all</b> removes every pinned reminder, after you confirm.</span></li>
         </ol>
       </figure>
     </section>
@@ -507,31 +544,31 @@ footer { border-top: 1px solid var(--line); padding-block: 22px 40px; color: var
     <section class="chapter" id="routines" data-for="user">
       <div class="chapter-head"><span class="num">06</span><h2>Repeats &amp; routines</h2><span class="tag tag--user">Everyday</span></div>
       <h3>Repeating tasks</h3>
-      <p>In a task's details, set <b>Repeats</b> to <b>Daily</b> or <b>Weekly on selected days</b>. The task then shows on every matching day with a <b>↻</b>, and ticking it done on one day doesn't tick off the others.</p>
+      <p>In a task's details, set <b>Repeats</b> to <b>Daily</b> or <b>Weekly on selected days</b>. The task then shows on every matching day with a <b>↻</b>, and marking it done on one day doesn't mark the others.</p>
       <h3>Routines</h3>
       <p>A routine is a saved set of tasks, like a morning routine or a gym day. Applying it copies its tasks onto the day you're looking at, already timed.</p>
       <figure class="shot" data-src="routines" data-alt="Routine templates window with one routine open">
-        <figcaption><b>Routines</b> (top bar). The routine "Weekday morning" is open, showing its three items.</figcaption>
+        <figcaption><b>Routines</b> (side menu). The routine "Weekday morning" is open, showing its three items.</figcaption>
         <ol class="legend">
           <li><span><b>Name a new routine</b> and tap <b>Create</b>.</span></li>
           <li><span><b>Tap a routine</b> to open it and see its items.</span></li>
-          <li><span><b>Apply to day</b> adds all its items to the date selected on the dashboard. <b>Delete</b> removes the routine.</span></li>
+          <li><span><b>Apply to day</b> adds all its items to the day selected in the planner. <b>Delete</b> removes the routine.</span></li>
           <li><span><b>New item:</b> title, start time, minutes and Personal or Work.</span></li>
           <li><span><b>Add item</b> saves it to the routine. <b>✕</b> next to an item removes it.</span></li>
         </ol>
       </figure>
-      <div class="note"><strong>Tip</strong>Pick the day first (Forecast or the ‹ › arrows), then open Routines and tap Apply to day.</div>
+      <div class="note"><strong>Tip</strong>Pick the day first (the month, the ‹ › arrows, or a day in Week view), then open Routines and tap Apply to day.</div>
     </section>
 
     <section class="chapter" id="notes" data-for="user">
       <div class="chapter-head"><span class="num">07</span><h2>Notes</h2><span class="tag tag--user">Everyday</span></div>
-      <p>Notes are for anything that isn't a task yet. Tap <b>Notes</b> at the top of the planner and they open on their own screen: your notes as cards, pinned ones first, with a side menu for labels, Archive and Trash. When a note is ready to act on, turn it into a task.</p>
-      <div class="flow" role="img" aria-label="Note, then convert to task, then tray">
+      <p>Notes are for anything that isn't a task yet. Tap <b>Notes</b> in the side menu (on a phone, at the bottom) and they open on their own screen: your notes as cards, pinned ones first, with a side menu for labels, Archive and Trash. When a note is ready to act on, turn it into a task.</p>
+      <div class="flow" role="img" aria-label="Note, then convert to task, then Unscheduled">
         <div class="node alt"><b>Note</b><small>Quick thoughts, lists, links</small></div>
         <span class="arrow" aria-hidden="true">→</span>
         <div class="node"><b>Convert to task</b><small>The title becomes the task name, the lines become its notes</small></div>
         <span class="arrow" aria-hidden="true">→</span>
-        <div class="node"><b>Tray</b><small>Ready to schedule</small></div>
+        <div class="node"><b>Unscheduled</b><small>Ready to put on the calendar</small></div>
       </div>
       <figure class="shot" data-src="notes" data-alt="The Notes screen on a computer">
         <figcaption><b>The Notes screen</b> on a computer. Pinned notes come first, then the rest, newest first.</figcaption>
@@ -642,7 +679,7 @@ footer { border-top: 1px solid var(--line); padding-block: 22px 40px; color: var
       <div class="chapter-head"><span class="num">08</span><h2>Voice notes &amp; files</h2><span class="tag tag--user">Everyday</span></div>
       <h3>Record a voice note on a task</h3>
       <ol class="steps">
-        <li>Open a saved task. (New tasks need saving first, so the recording has somewhere to go.)</li>
+        <li>Open a saved task. (A new task needs adding first, so the recording has somewhere to go.)</li>
         <li>Tap <b>Record voice note</b> and allow the microphone. A timer shows <b>Recording…</b> while you speak; tap <b>Stop</b> when done.</li>
         <li>Where the browser supports it, a live transcript appears. Tap <b>Copy transcript</b> to paste it into the task's notes.</li>
         <li>Tap <b>Download audio (.wav)</b> to keep the recording as a standard audio file.</li>
@@ -656,11 +693,62 @@ footer { border-top: 1px solid var(--line); padding-block: 22px 40px; color: var
       </ol>
     </section>
 
-    <section class="chapter" id="export" data-for="user">
-      <div class="chapter-head"><span class="num">09</span><h2>Export to a calendar</h2><span class="tag tag--user">Everyday</span></div>
-      <p>Export saves your scheduled tasks as an <code>.ics</code> file that Google Calendar, Outlook and Apple Calendar can import.</p>
+    <section class="chapter" id="calendars" data-for="user">
+      <div class="chapter-head"><span class="num">09</span><h2>Google Calendar</h2><span class="tag tag--user">Everyday</span></div>
+      <p>DayForge and Google Calendar can show each other: Google's events on your planner, and your DayForge tasks in Google Calendar. Each direction is a private link you set up once, in ⋮ › <b>Calendar connections</b> (also <b>Calendars</b> in the side menu). Outlook and Apple calendars work the same way if they give you an iCal link.</p>
+      <div class="flow" role="img" aria-label="Google Calendar to DayForge with the secret iCal link; DayForge to Google Calendar with your private DayForge link">
+        <div class="node"><b>Google Calendar</b><small>Your events</small></div>
+        <span class="arrow" aria-hidden="true">⇄</span>
+        <div class="node alt"><b>Two private links</b><small>Google's secret iCal link in DayForge; your DayForge link in Google</small></div>
+        <span class="arrow" aria-hidden="true">⇄</span>
+        <div class="node"><b>DayForge</b><small>Your tasks</small></div>
+      </div>
+      <figure class="shot" data-src="calendars" data-alt="Calendar connections window">
+        <figcaption><b>Calendar connections,</b> with one Google calendar added and the DayForge link made.</figcaption>
+        <ol class="legend">
+          <li><span><b>Show:</b> tick to show this calendar's events on the planner, untick to hide them.</span></li>
+          <li><span><b>Color</b> its events use. Click to change it.</span></li>
+          <li><span><b>Name.</b> Click it to rename. Below it: when it last updated, or what went wrong.</span></li>
+          <li><span><b>Remove</b> forgets the link. The arrow next to it updates the calendar now.</span></li>
+          <li><span><b>Calendar link:</b> paste the calendar's secret iCal address here. The name above it is optional.</span></li>
+          <li><span><b>Where do I find this link?</b> shows the steps (also below).</span></li>
+          <li><span><b>Add calendar.</b></span></li>
+          <li><span><b>Your DayForge calendar link,</b> to add in Google Calendar.</span></li>
+          <li><span><b>Copy</b> it.</span></li>
+          <li><span><b>Make a new link</b> if the old one got out; the old one stops working. <b>Turn off</b> stops it altogether.</span></li>
+          <li><span><b>Two-way sync</b> (coming): edit in either place and both update right away.</span></li>
+        </ol>
+      </figure>
+
+      <h3>See Google Calendar in DayForge</h3>
+      <ol class="steps">
+        <li>On a computer, open <b>Google Calendar</b>, click the gear, then <b>Settings</b>.</li>
+        <li>On the left, under <b>Settings for my calendars</b>, click the calendar you want.</li>
+        <li>Scroll to <b>Integrate calendar</b> and copy <b>Secret address in iCal format</b>.</li>
+        <li>In DayForge, open ⋮ › <b>Calendar connections</b>, paste it under <b>Calendar link</b> and click <b>Add calendar</b>. Repeat for each calendar.</li>
+      </ol>
+      <div class="pair">
+        <figure class="shot" data-src="event" data-alt="A Google Calendar event opened in DayForge">
+          <figcaption><b>An event, clicked:</b> when, where, its notes and which calendar it's from.</figcaption>
+        </figure>
+        <div>
+          <div class="note"><strong>How fresh?</strong>Events update when you open DayForge and every 15 minutes while it's open. They're read-only here; change them in Google Calendar.</div>
+          <div class="note note--warn"><strong>Keep the secret link private</strong>Anyone with it can see that calendar. If it gets out, use <b>Reset</b> next to it in Google Calendar's settings, then paste the new one into DayForge.</div>
+        </div>
+      </div>
+
+      <h3>See DayForge in Google Calendar</h3>
+      <ol class="steps">
+        <li>In ⋮ › <b>Calendar connections</b>, click <b>Create my private link</b>, then <b>Copy</b>.</li>
+        <li>In Google Calendar on a computer, next to <b>Other calendars</b>, click <b>+</b> › <b>From URL</b>.</li>
+        <li>Paste the link and click <b>Add calendar</b>. DayForge shows up as its own calendar you can show, hide or recolor.</li>
+      </ol>
+      <div class="note"><strong>Google updates it on its own schedule</strong>Usually every few hours, sometimes up to a day, so a change in DayForge shows in Google Calendar later. It includes tasks with a time (not pinned or unscheduled ones) from 30 days back to 6 months ahead, repeats included.</div>
+
+      <h3>Or export a file</h3>
+      <p><b>Export</b> (side menu) saves a day or a week of scheduled tasks as an <code>.ics</code> file for any calendar app. Unlike the link, it's a one-off copy.</p>
       <figure class="shot" data-src="export" data-alt="Export to calendar window">
-        <figcaption><b>Export</b> (top bar). Categories and types combine, e.g. Work + Events only gives just your work meetings.</figcaption>
+        <figcaption><b>Export.</b> Categories and types combine, e.g. Work + Events only gives just your work meetings.</figcaption>
         <ol class="legend">
           <li><span><b>Range:</b> this day, or this week (7 days starting from the selected day).</span></li>
           <li><span><b>Category:</b> Personal, Work, or both.</span></li>
@@ -678,7 +766,6 @@ footer { border-top: 1px solid var(--line); padding-block: 22px 40px; color: var
           </tbody>
         </table>
       </div>
-      <div class="note"><strong>Remember</strong>The file is a copy. If you change the plan in DayForge later, export again.</div>
     </section>
 
     <section class="chapter" id="menu" data-for="user">
@@ -687,7 +774,8 @@ footer { border-top: 1px solid var(--line); padding-block: 22px 40px; color: var
         <figure class="shot" data-src="menu" data-alt="Account menu">
           <figcaption><b>The ⋮ menu</b> at the end of the top bar.</figcaption>
           <ol class="legend">
-            <li><span><b>Account settings</b> change your email or password.</span></li>
+            <li><span><b>Account settings</b> change your email or password, and what DayForge opens to on a phone.</span></li>
+            <li><span><b>Calendar connections</b> Google Calendar in DayForge and DayForge in Google Calendar (section 09).</span></li>
             <li><span><b>Admin</b> (admins only) opens the change log and the admins list (A7).</span></li>
             <li><span><b>Refresh app</b> loads the newest version. Use it after an update, or if the app looks out of date.</span></li>
             <li><span><b>Getting started tour</b> replays the step-by-step tour.</span></li>
@@ -734,7 +822,7 @@ footer { border-top: 1px solid var(--line); padding-block: 22px 40px; color: var
         <div class="link">opens</div>
         <div class="box"><b>DayForge app</b><small>dayforge.mkcworkspace.com · hosted on Vercel (team C3’s projects, project <code>mkp-tools-dayforge</code>), published from GitHub</small><ul><li><code>c1jumpw/mkp-tools</code></li><li>folder <code>dayforge</code></li></ul></div>
         <div class="link">saves to</div>
-        <div class="box"><b>Supabase</b><small>Project <code>mkp-tools</code> (shared with PingPath, Circuit Book, My PD), schema <code>dayforge</code></small><ul><li>Sign-in (Authentication)</li><li>Tasks, notes, routines, labels (Database)</li><li>Voice notes and files (private Storage)</li></ul></div>
+        <div class="box"><b>Supabase</b><small>Project <code>mkp-tools</code> (shared with PingPath, Circuit Book, My PD), schema <code>dayforge</code></small><ul><li>Sign-in (Authentication)</li><li>Tasks, notes, routines, labels, calendar links (Database)</li><li>Voice notes and files (private Storage)</li><li>Two calendar functions (Edge Functions): <code>dayforge-ical</code> fetches a connected calendar, <code>dayforge-feed</code> serves your DayForge link to Google</li></ul></div>
       </div>
     </section>
 
@@ -751,7 +839,7 @@ footer { border-top: 1px solid var(--line); padding-block: 22px 40px; color: var
 
     <section class="chapter" id="database" data-for="admin">
       <div class="chapter-head"><span class="num">A3</span><h2>Database updates</h2><span class="tag tag--admin">Admin</span></div>
-      <div class="note"><strong>New home since Dec 9, 2026</strong>DayForge's database is now the <code>dayforge</code> section of the shared <b>mkp-tools</b> Supabase project (c3jumpw's organization). Everything through <code>010</code> is already set up there, so there is nothing below to run today. Future updates are run in that project. Each person's data moves over by itself the first time they sign in after the change; the old project is left untouched as a backup.</div>
+      <div class="note"><strong>New home since Dec 9, 2026</strong>DayForge's database is now the <code>dayforge</code> section of the shared <b>mkp-tools</b> Supabase project (c3jumpw's organization). Everything through <code>010</code> was set up there on the move. Future updates are run in that project. Each person's data moves over by itself the first time they sign in after the change; the old project is left untouched as a backup.</div>
       <p>Some features need a one-time database change, shipped as a numbered <code>.sql</code> file in <code>dayforge/supabase/migrations</code>. Run each one once, in order.</p>
       <ol class="steps">
         <li>Open Supabase and the DayForge project.</li>
@@ -772,10 +860,13 @@ footer { border-top: 1px solid var(--line); padding-block: 22px 40px; color: var
             <tr><td><code>008_note_labels.sql</code></td><td class="wrap-ok">Note labels and label filters. Safe to run more than once</td></tr>
             <tr><td><code>009_admin_roles.sql</code></td><td class="wrap-ok">Admin roles: ⋮ › Admin, admin-only What's new notes. Makes the first account the first admin. Safe to run more than once</td></tr>
             <tr><td><code>010_keep_notes.sql</code></td><td class="wrap-ok">Note titles, Archive and Trash on the Notes screen. Safe to run more than once</td></tr>
+            <tr><td><code>011_calendar_connections.sql</code></td><td class="wrap-ok">Calendar connections: Google calendars shown in DayForge and the private DayForge link. Also needs the two calendar functions (below). Safe to run more than once</td></tr>
           </tbody>
         </table>
       </div>
-      <div class="note note--warn"><strong>Signs one is missing</strong>Notes shows "Labels need a one-time database update (migration 008)", or a feature reports it couldn't save. Run the matching file, then Refresh app.</div>
+      <div class="note note--warn"><strong>Signs one is missing</strong>Notes shows "Labels need a one-time database update (migration 008)", Calendar connections says it needs migration 011, or a feature reports it couldn't save. Run the matching file, then Refresh app.</div>
+      <h3>The calendar functions</h3>
+      <p>Calendar connections also use two small server functions that live in <code>dayforge/supabase/functions</code>: <code>dayforge-ical</code> (fetches a connected calendar for the signed-in person) and <code>dayforge-feed</code> (answers Google Calendar with the DayForge link's tasks; it doesn't need a sign-in, only the private link). They're deployed once to the mkp-tools project, under <b>Edge Functions</b>, and again only when their code changes. Neither uses the <code>service_role</code> key.</p>
     </section>
 
     <section class="chapter" id="security" data-for="admin">
@@ -800,6 +891,9 @@ footer { border-top: 1px solid var(--line); padding-block: 22px 40px; color: var
             <tr><td class="wrap-ok">An old version on a phone</td><td class="wrap-ok">⋮ › Refresh app. On a home-screen app there's no pull-to-refresh, so this is the way.</td></tr>
             <tr><td class="wrap-ok">"Labels need a one-time database update"</td><td class="wrap-ok">Run <code>008_note_labels.sql</code> (A3), then Refresh app.</td></tr>
             <tr><td class="wrap-ok">"This needs a one-time database update first (migration 010)"</td><td class="wrap-ok">Run <code>010_keep_notes.sql</code> (A3), then Refresh app.</td></tr>
+            <tr><td class="wrap-ok">"Calendar connections need a one-time database update first (migration 011)"</td><td class="wrap-ok">Run <code>011_calendar_connections.sql</code> (A3), then Refresh app.</td></tr>
+            <tr><td class="wrap-ok">A connected calendar shows an error instead of "Updated …"</td><td class="wrap-ok">"That link didn't return a calendar" or "That calendar link no longer works": the link is wrong or was reset in Google; paste the current secret iCal address. A message about the Edge Function means <code>dayforge-ical</code> isn't deployed (A3).</td></tr>
+            <tr><td class="wrap-ok">Google Calendar doesn't show the latest DayForge changes</td><td class="wrap-ok">Expected: Google refreshes subscribed calendars every few hours, sometimes up to a day. If it never shows anything, check <code>dayforge-feed</code> is deployed and the link wasn't replaced with Make a new link.</td></tr>
             <tr><td class="wrap-ok">A note won't save, or archiving or deleting does nothing</td><td class="wrap-ok">Read the message at the bottom of the screen or in the open note. A missing database update is the usual cause; it names the file to run.</td></tr>
             <tr><td class="wrap-ok">Voice note has no transcript</td><td class="wrap-ok">Expected on many iPhones. The audio is saved; download it from the task.</td></tr>
             <tr><td class="wrap-ok">Downloaded audio won't play</td><td class="wrap-ok">Use <b>Download audio (.wav)</b>; it plays everywhere.</td></tr>

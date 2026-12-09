@@ -1,6 +1,6 @@
 -- =============================================================================
 -- DayForge database schema
--- VERSION: v3 (2026-12-09)
+-- VERSION: v4 (2026-12-09)
 -- =============================================================================
 -- Everything DayForge stores lives in its own Postgres schema, `dayforge`, so
 -- it can share a Supabase project with other tools (since v2 it lives in the
@@ -23,6 +23,9 @@
 --                    grants for the Data API at the end.
 --   v3  2026-12-09  Keep-style Notes: notes.title, notes.archived,
 --                    notes.trashed_at (+ index), same as migrations/010.
+--   v4  2026-12-09  Calendar connections: calendar_connections,
+--                    calendar_feeds, feed_tasks(token), same as
+--                    migrations/011.
 -- =============================================================================
 
 create schema if not exists dayforge;
@@ -381,6 +384,68 @@ grant execute on function dayforge.remove_admin(uuid) to authenticated;
 -- Projects that ran migration 009 have a trigger dayforge_claim_first_admin
 -- on auth.users calling public.claim_first_admin(); it only ever acts on the
 -- very first account, so it's harmless there.
+
+-- =============================================================================
+-- Calendar connections (added in migrations/011_calendar_connections.sql for
+-- already-deployed projects). Other calendars shown in DayForge (private .ics
+-- links, fetched by the dayforge-ical edge function) and the private DayForge
+-- feed token (served by the dayforge-feed edge function via feed_tasks).
+-- See that migration's comments for the security notes.
+-- =============================================================================
+create table if not exists dayforge.calendar_connections (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  kind text not null default 'ical' check (kind in ('ical')),
+  name text not null check (char_length(btrim(name)) between 1 and 60),
+  url text not null check (url ~* '^https://' and char_length(url) <= 2000),
+  color text check (color is null or color ~* '^#[0-9a-f]{6}$'),
+  enabled boolean not null default true,
+  created_at timestamptz not null default now()
+);
+
+alter table dayforge.calendar_connections enable row level security;
+drop policy if exists "own calendar connections" on dayforge.calendar_connections;
+create policy "own calendar connections" on dayforge.calendar_connections for all
+  using (auth.uid() = user_id) with check (auth.uid() = user_id);
+create index if not exists calendar_connections_user_idx on dayforge.calendar_connections (user_id, created_at);
+
+create table if not exists dayforge.calendar_feeds (
+  user_id uuid primary key default auth.uid() references auth.users(id) on delete cascade,
+  token uuid not null unique default gen_random_uuid(),
+  created_at timestamptz not null default now()
+);
+
+alter table dayforge.calendar_feeds enable row level security;
+drop policy if exists "own calendar feed" on dayforge.calendar_feeds;
+create policy "own calendar feed" on dayforge.calendar_feeds for all
+  using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+grant select, insert, update, delete on dayforge.calendar_connections, dayforge.calendar_feeds to authenticated;
+
+-- The DayForge feed: one account's timed tasks, looked up by its token.
+create or replace function dayforge.feed_tasks(p_token uuid)
+returns table (
+  id uuid, title text, notes text, category text, type text, date date, start_time time,
+  duration_minutes integer, recurrence text, recurrence_days integer[], completed boolean
+)
+language sql
+stable
+security definer
+set search_path = dayforge, pg_temp
+as $$
+  select t.id, t.title, t.notes, t.category, t.type, t.date, t.start_time,
+         t.duration_minutes, t.recurrence, t.recurrence_days, t.completed
+    from dayforge.tasks t
+    join dayforge.calendar_feeds f on f.user_id = t.user_id
+   where f.token = p_token
+     and t.pinned = false
+     and t.date is not null
+     and t.start_time is not null
+$$;
+
+revoke all on function dayforge.feed_tasks(uuid) from public;
+grant execute on function dayforge.feed_tasks(uuid) to anon, authenticated;
+
 
 -- =============================================================================
 -- Data API access. Row level security above decides WHICH rows; these grants

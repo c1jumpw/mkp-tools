@@ -1,22 +1,22 @@
 {
- "version": "95dc00a001",
+ "version": "3d987b1966",
  "updated": "Dec 9, 2026",
  "whatsNew": {
-  "version": "95dc00a001",
+  "version": "3d987b1966",
   "date": "2026-12-09",
-  "title": "Notes get a new look",
+  "title": "A calendar-style planner",
   "items": [
-   "Notes opens on its own screen, laid out like a notes app: your notes as cards side by side, pinned ones on top, and a side menu with your labels, Archive and Trash.",
-   "Notes have a Title. Older notes show their first line as the title until you edit them.",
-   "Archive puts a note away without deleting it. Find it under Archive in the side menu.",
-   "Deleting a note moves it to Trash for 7 days, so you can restore it. Archiving, deleting and restoring all offer Undo.",
-   "Switch between a grid of cards and a single list. Each device remembers your choice.",
-   "Make a copy of a note from its More menu.",
-   "Note colors fill the whole card in softer shades, with three more to choose from.",
-   "On a computer, a note's tools (color, labels, archive, more) appear when you point at it, and a note opens as a card in the middle of the screen.",
-   "Pinning or coloring a note no longer changes its \"Edited\" time.",
-   "The capture box is now \"Take a note\u2026\" on a computer and the + button on a phone. Text after --) still becomes its own note, now when you close the note.",
-   "Labels are created, renamed and deleted under Edit labels in the side menu."
+   "The planner looks and works like a calendar: your day hour by hour, or a whole week side by side. Switch with Day and Week at the top; each device remembers your choice.",
+   "A side menu on the left with New task, a month to jump to any date, and Planner, Notes, Routines, Export and Calendars.",
+   "Click an empty spot on the calendar to add a task that starts right there.",
+   "Drag tasks between hours and days, onto the \"all day\" row for a date without a time, or onto Unscheduled to take the time away. Undo appears after every move.",
+   "See your Google Calendar events on the planner. Paste a calendar's secret iCal link in \u22ee \u203a Calendar connections; events update every 15 minutes.",
+   "See your DayForge tasks in Google Calendar, from a private link you add there once.",
+   "Add a task, Pinned and Unscheduled now sit together in one panel on the right, which you can hide.",
+   "On a phone: the week across the top, pinned reminders just below, a + button for a new task, and Day, Unscheduled and Notes along the bottom. Press a task's grip to drag it; scrolling never moves it.",
+   "A task opens as a cleaner card, with Date and time, Repeats and Pin as simple switches.",
+   "Calmer colors and type across the app, to match the Notes screen.",
+   "The Forecast strip; the month and the week strip take its place."
   ]
  }
 }

@@ -1,7 +1,7 @@
 """
 =============================================================================
 FILE: guides/dayforge/shots.py
-VERSION: v4 (2026-12-09)
+VERSION: v5 (2026-12-09)
 =============================================================================
 PURPOSE
   Captures every DayForge figure used by the guide and the getting-started
@@ -17,8 +17,8 @@ USAGE (normally via guides/run.py)
 
 EXAMPLE DATA
   Everything below is invented for the screenshots (tasks, notes, labels,
-  routines, admins). Dates are relative to "today" in America/New_York, so
-  the Forecast and timeline always look current.
+  routines, admins, a connected "Work calendar"). Dates are relative to
+  "today" in America/New_York, so the planner always looks current.
 
 CHANGE LOG
   /guide/changelog.json is answered from dayforge/CHANGELOG.md and the git
@@ -39,6 +39,16 @@ REVISION HISTORY
                   captures notes (computer), notes-phone, notes-trash,
                   edit-labels (replaces labels-manage); note-card,
                   note-editor and quick-note retaken with the new markers.
+  v5  2026-12-09  Calendar-style planner: dashboard / header / quickadd /
+                  pinned / tray / timeline / phone-dashboard /
+                  dashboard-light replaced by planner, planner-week,
+                  phone-planner, planner-light, add-task, unscheduled, grid,
+                  pinned, calendars, event; task and menu retaken (the menu
+                  is now role=menu with menuitems). Example Google calendar
+                  (calendar_connections + an .ics answered for the
+                  dayforge-ical function) and a DayForge calendar link
+                  (calendar_feeds). The grid is scrolled to a fixed hour so
+                  pictures don't depend on the time the job runs.
 =============================================================================
 """
 import datetime as dt
@@ -140,9 +150,33 @@ NOTES = [
     note(8, 'Receipts from the spring trip', title='Old receipts', archived=True),
     note(9, 'Scratch idea for the newsletter', title='Draft slogan', trashed_at=TRASHED_AT),
 ]
+# A connected Google calendar (migration 011) and the DayForge calendar link.
+CALENDARS = [dict(id='c1', user_id=UID, kind='ical', name='Work calendar',
+                  url='https://calendar.google.com/calendar/ical/example/private-example/basic.ics',
+                  color='#7986cb', enabled=True, created_at=NOW)]
+FEEDS = [dict(user_id=UID, token='0f6b8c1e-2d4a-4e7b-9c3d-5a1f2e8b7c60', created_at=NOW)]
+
+
+def ics_day(off):
+    """YYYYMMDD for today + off, as used in the example .ics."""
+    return (today + dt.timedelta(days=off)).strftime('%Y%m%d')
+
+
+# What the dayforge-ical function hands back for "Work calendar": floating
+# local times, so they land at the same hours whatever zone the job runs in.
+ICS = '\r\n'.join([
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'X-WR-CALNAME:Work calendar',
+    'BEGIN:VEVENT', 'UID:g1', f'DTSTART:{ics_day(0)}T153000', f'DTEND:{ics_day(0)}T161500',
+    'SUMMARY:Design review', 'LOCATION:Room 4B', 'DESCRIPTION:Walk through the new home page.', 'END:VEVENT',
+    'BEGIN:VEVENT', 'UID:g2', f'DTSTART;VALUE=DATE:{ics_day(0)}', f'DTEND;VALUE=DATE:{ics_day(1)}',
+    'SUMMARY:Product launch', 'END:VEVENT',
+    'BEGIN:VEVENT', 'UID:g3', f'DTSTART:{ics_day(1)}T100000', f'DTEND:{ics_day(1)}T103000',
+    'SUMMARY:1:1 with Priya', 'END:VEVENT',
+    'END:VCALENDAR'])
+
 TABLES = {'tasks': TASKS, 'task_completions': [], 'routines': ROUTINES, 'routine_items': ROUTINE_ITEMS,
           'notes': NOTES, 'note_labels': LABELS, 'task_attachments': [], 'note_attachments': [],
-          'voice_notes': [], 'task_voice_notes': []}
+          'voice_notes': [], 'task_voice_notes': [], 'calendar_connections': CALENDARS, 'calendar_feeds': FEEDS}
 SESSION = {
     'access_token': 'example-token', 'token_type': 'bearer', 'expires_in': 3600,
     'expires_at': 4102444800, 'refresh_token': 'example-refresh',
@@ -163,6 +197,8 @@ def handle(route, role='admin'):
         if fn == 'list_admins':
             return route.fulfill(status=200, content_type='application/json', body=json.dumps(ADMINS))
         return route.fulfill(status=204, body='')
+    if '/functions/v1/dayforge-ical' in url:
+        return route.fulfill(status=200, content_type='text/calendar', body=ICS)
     if '/auth/v1/user' in url:
         return route.fulfill(status=200, content_type='application/json', body=json.dumps(SESSION['user']))
     if '/rest/v1/' in url:
@@ -215,6 +251,40 @@ def plate_of(pg, text):
     return pg.get_by_text(text, exact=True).first.locator('xpath=ancestor::div[contains(@class,"plate")][1]')
 
 
+HOUR_PX = 48  # TimeGrid.jsx HOUR_PX: one hour of the calendar grid in CSS px
+
+
+def grid_to(pg, hour):
+    """Scrolls the calendar grid so `hour` (e.g. 6.5 = 6:30 AM) is at the top.
+    The app scrolls to "now" on its own, which would make every picture
+    depend on the time the job runs."""
+    pg.locator('[data-timegrid]').first.wait_for()
+    pg.evaluate(f"document.querySelectorAll('[data-timegrid]').forEach(e => e.scrollTop = {hour * HOUR_PX})")
+    pg.wait_for_timeout(250)
+
+
+def day_label(off):
+    """A day's button name in the app (en-US), e.g. 'Wednesday, December 9'."""
+    x = today + dt.timedelta(days=off)
+    return f"{x.strftime('%A, %B')} {x.day}"
+
+
+def open_planner(browser, w=1280, h=900, scale=1.5, view='day', hour=6.5, **kw):
+    """open_page on the planner in Day or Week view, grid scrolled to `hour`,
+    with the example Google events loaded."""
+    init = kw.pop('extra_init', '')
+    init += f"localStorage.setItem('dayforge-planner-view', {json.dumps(view)});"
+    init += "localStorage.setItem('dayforge-planner-nav', 'expanded');localStorage.setItem('dayforge-planner-panel', 'open');"
+    ctx, pg = open_page(browser, w, h, scale, extra_init=init, **kw)
+    pg.locator('[data-timegrid]').first.wait_for()
+    try:
+        pg.get_by_text('Design review').first.wait_for(timeout=5000)
+    except Exception:
+        print('  ! example Google events did not load')
+    grid_to(pg, hour)
+    return ctx, pg
+
+
 def run(out):
     os.makedirs(out, exist_ok=True)
     with sync_playwright() as p:
@@ -230,75 +300,162 @@ def run(out):
         ], pad=12)
         ctx.close()
 
-        # ---- Dashboard overview + panels (desktop) ----
-        ctx, pg = open_page(b, 1280, 900, 1.5)
-        capture(pg, out, 'dashboard', 'viewport', [
-            (1, pg.get_by_text('Quick add', exact=True), 'left'),
-            (2, pg.get_by_text('Pinned', exact=True), 'left'),
-            (3, pg.get_by_text('Forecast', exact=True), 'left'),
-            (4, pg.locator('text=/^[A-Z][a-z]+day, [A-Z][a-z]{2} \\d+$/').first, 'left'),
-            (5, pg.get_by_text('Timeline', exact=True), 'left'),
-            (6, pg.get_by_text('Tray', exact=True), 'left'),
+        # ---- The planner: Day view on a computer ----
+        ctx, pg = open_planner(b)
+        nav = pg.get_by_role('navigation', name='Planner menu')
+        capture(pg, out, 'planner', 'viewport', [
+            (1, pg.get_by_role('button', name='Main menu'), 'right'),
+            (2, pg.get_by_role('button', name='New task', exact=True), 'right'),
+            (3, pg.locator('[data-mini-month]'), 'top'),
+            (4, nav.get_by_role('button', name='Routines'), 'right'),
+            (5, pg.get_by_role('button', name='Today', exact=True), 'top'),
+            (6, pg.get_by_role('button', name='Next day'), 'top'),
+            (7, pg.get_by_role('group', name='View', exact=True), 'left'),
+            (8, pg.get_by_role('button', name='Hide Unscheduled'), 'top'),
+            (9, pg.get_by_text('Design review').first, 'right'),
+            (10, pg.get_by_label('Add a task').locator('xpath=ancestor::div[contains(@class,"rounded-lg")][1]'), 'left'),
+            (11, pg.get_by_role('heading', name='Unscheduled', exact=True), 'left'),
         ])
-        hdr = pg.get_by_role('button', name='Routines').locator('xpath=..')
-        capture(pg, out, 'header', hdr, pad=18, pins=[
-            (1, pg.get_by_label('Switch to light theme'), 'top'),
-            (2, pg.get_by_role('button', name='Routines'), 'top'),
-            (3, pg.get_by_role('button', name=re.compile('^Notes')), 'top'),
-            (4, pg.get_by_role('button', name='Export'), 'top'),
-            (5, pg.get_by_role('button', name='+ New task'), 'top'),
-            (6, pg.get_by_label('Account menu'), 'top'),
+
+        # Calendar grid close-up: all-day row, a few blocks, a Google event.
+        allday = pg.locator('[data-allday]').first.locator('xpath=ancestor::div[contains(@class,"flex")][1]')
+        grid_to(pg, 6.75)
+        tg = pg.locator('[data-timegrid]').first.bounding_box()
+        ad = allday.bounding_box()
+        workout = pg.locator('[role="group"]').filter(has_text='Morning workout').first
+        capture(pg, out, 'grid', {'x': tg['x'], 'y': ad['y'], 'width': tg['width'], 'height': (tg['y'] - ad['y']) + 10.5 * HOUR_PX}, [
+            (1, workout.get_by_role('button', name='Mark done'), 'left'),
+            (2, pg.get_by_text('Write project brief').first, 'right'),
+            (3, pg.get_by_text('Product launch').first, 'right'),
+            (4, pg.get_by_text('Design review').first, 'right'),
+            (5, pg.locator(f'[data-slot="{d(0)}T08"]'), 'center'),
+            (6, pg.locator('[data-allday]').first, 'left'),
         ])
-        qa = plate_of(pg, 'Quick add')
-        qa.locator('textarea').fill('Call dentist\nFinish slide deck\nBuy groceries')
-        capture(pg, out, 'quickadd', qa, [
-            (1, qa.locator('textarea'), 'top'),
-            (2, qa.get_by_role('button', name='Personal'), 'left'),
-            (3, qa.get_by_role('button', name='Todo'), 'left'),
-            (4, qa.get_by_role('button', name='Add to tray'), 'left'),
+
+        # Add a task (side panel), three lines typed in.
+        panel = pg.locator('[data-side-panel]')
+        box = pg.get_by_label('Add a task')
+        box.fill('Call the bank\nFinish slide deck\nBuy printer ink')
+        pg.wait_for_timeout(200)
+        pb = panel.bounding_box()
+        addbox = box.locator('xpath=ancestor::div[contains(@class,"rounded-lg")][1]')
+        ab = addbox.bounding_box()
+        capture(pg, out, 'add-task', {'x': pb['x'], 'y': pb['y'], 'width': pb['width'], 'height': ab['y'] + ab['height'] - pb['y'] + 14}, [
+            (1, box, 'right'),
+            (2, addbox.get_by_role('button', name='Personal'), 'top'),
+            (3, addbox.get_by_role('button', name='To-do'), 'top'),
+            (4, addbox.get_by_role('button', name='Pin it (always in view, no time)'), 'left'),
+            (5, addbox.get_by_role('button', name='Add', exact=True), 'left'),
         ])
-        pn = plate_of(pg, 'Pinned')
-        capture(pg, out, 'pinned', pn, [
-            (1, pn.get_by_placeholder('Pin a reminder…'), 'left'),
-            (2, pn.get_by_role('button', name='Pin', exact=True), 'top'),
-            (3, pn.get_by_text('Car registration due Nov 15'), 'left'),
-            (4, pn.get_by_text('Clear all', exact=True), 'left'),
+        box.fill('')
+        pg.locator('body').click(position={'x': 5, 'y': 5})  # close the box again
+        pg.wait_for_timeout(200)
+
+        # Unscheduled list (side panel), pointer resting on a row.
+        row = pg.locator('[data-task-row="t8"]')
+        row.hover()
+        pg.wait_for_timeout(250)
+        uh = pg.get_by_role('heading', name='Unscheduled', exact=True).bounding_box()
+        last = pg.locator('[data-task-row="t10"]').bounding_box()
+        capture(pg, out, 'unscheduled', {'x': pb['x'], 'y': uh['y'] - 14, 'width': pb['width'], 'height': last['y'] + last['height'] - uh['y'] + 26}, [
+            (1, row.get_by_role('button', name='Mark done'), 'left'),
+            (2, pg.locator('[data-task-row="t9"]').get_by_text('Renew passport'), 'right'),
+            (3, row.get_by_role('button', name='Delete Call the dentist'), 'top'),
+            (4, panel.get_by_role('button', name='Clear all').last, 'left'),
         ])
-        tr = plate_of(pg, 'Tray')
-        capture(pg, out, 'tray', tr, [
-            (1, tr.get_by_text('Call the dentist'), 'top'),
-            (2, tr.get_by_title('Drag to reschedule').first, 'right'),
-            (3, tr.get_by_text('Clear tray', exact=True), 'left'),
+
+        # A Google Calendar event, opened.
+        pg.get_by_text('Design review').first.click()
+        pop = pg.get_by_role('dialog', name='Design review')
+        pop.wait_for()
+        capture(pg, out, 'event', pop, pad=10)
+        ctx.close()
+
+        # ---- Pinned reminders: Add a task with Pin turned on ----
+        ctx, pg = open_planner(b)
+        panel = pg.locator('[data-side-panel]')
+        box = pg.get_by_label('Add a task')
+        box.click()
+        addbox = box.locator('xpath=ancestor::div[contains(@class,"rounded-lg")][1]')
+        addbox.get_by_role('button', name='Pin it (always in view, no time)').click()
+        box.fill('Book flu shot')
+        pg.wait_for_timeout(200)
+        pb = panel.bounding_box()
+        last = pg.locator('[data-task-row="t12"]').bounding_box()
+        capture(pg, out, 'pinned', {'x': pb['x'], 'y': pb['y'], 'width': pb['width'], 'height': last['y'] + last['height'] - pb['y'] + 12}, [
+            (1, addbox.get_by_role('button', name='Pin it (always in view, no time)'), 'left'),
+            (2, box, 'right'),
+            (3, addbox.get_by_role('button', name='Pin', exact=True), 'left'),
+            (4, pg.locator('[data-task-row="t11"]').get_by_text('Car registration due Nov 15'), 'right'),
+            (5, panel.get_by_role('button', name='Clear all').first, 'left'),
         ])
-        tl = plate_of(pg, 'Timeline')
-        wb = pg.get_by_text('Morning workout').first
-        blk = wb.locator('xpath=ancestor::div[contains(@class,"absolute")][1]')
-        blk3 = pg.get_by_text('Write project brief').first.locator('xpath=ancestor::div[contains(@class,"absolute")][1]')
-        tlb = tl.bounding_box()
-        bb = blk.bounding_box()
-        capture(pg, out, 'timeline', {'x': tlb['x'], 'y': bb['y'] - 40, 'width': tlb['width'], 'height': 330}, [
-            (1, blk.locator('button').first, 'left'),
-            (2, wb, 'top'),
-            (3, pg.get_by_text('↻').first, 'right'),
-            (4, blk3.get_by_label('Delete Write project brief'), 'left'),
-            (5, blk3.get_by_title('Drag to reschedule'), 'right'),
+        ctx.close()
+
+        # ---- Week view ----
+        ctx, pg = open_planner(b, view='week', hour=6.75)
+        capture(pg, out, 'planner-week', 'viewport', [
+            (1, pg.get_by_role('group', name='View', exact=True), 'left'),
+            (2, pg.get_by_role('button', name='Next week'), 'top'),
+            (3, pg.get_by_role('button', name=day_label(0)).last, 'top'),
+        ])
+        ctx.close()
+
+        # ---- Light theme (no pins) ----
+        ctx, pg = open_planner(b, theme='light')
+        capture(pg, out, 'planner-light', 'viewport')
+        ctx.close()
+
+        # ---- Phone: a touch screen that opens on the day view ----
+        ctx, pg = open_planner(b, 390, 844, 2, hour=6.5, touch=True,
+                               extra_init="localStorage.setItem('dayforge-quick-note', 'off');")
+        grid_to(pg, 6.5)
+        capture(pg, out, 'phone-planner', 'viewport', [
+            (1, pg.get_by_role('button', name='Main menu'), 'right'),
+            (2, pg.get_by_role('button', name='Pick a date'), 'right'),
+            (3, pg.get_by_role('button', name='Today', exact=True), 'left'),
+            (4, pg.locator('[data-week-strip]').get_by_role('button', name=day_label(0)), 'top'),
+            (5, pg.locator('[data-pinned-strip]').get_by_role('button').first, 'top'),
+            (6, pg.get_by_role('button', name='Drag to move Write project brief'), 'left'),
+            (7, pg.get_by_role('button', name='New task', exact=True), 'left'),
+            (8, pg.get_by_role('button', name=re.compile('^Unscheduled')), 'top'),
+        ])
+        ctx.close()
+
+        # ---- Calendar connections (Google Calendar in and out) ----
+        ctx, pg = open_planner(b, 1280, 1300)
+        pg.get_by_role('navigation', name='Planner menu').get_by_role('button', name='Calendars').click()
+        cal = pg.get_by_role('dialog', name='Calendar connections')
+        cal.get_by_label('Your DayForge calendar link').wait_for()
+        capture(pg, out, 'calendars', cal, pad=10, pins=[
+            (1, cal.get_by_label('Show Work calendar'), 'left'),
+            (2, cal.get_by_label('Change the color of Work calendar'), 'top'),
+            (3, cal.get_by_label('Name of Work calendar'), 'right'),
+            (4, cal.get_by_role('button', name='Remove Work calendar'), 'top'),
+            (5, cal.get_by_label('Calendar link', exact=True), 'left'),
+            (6, cal.get_by_role('button', name='Where do I find this link?'), 'left'),
+            (7, cal.get_by_role('button', name='Add calendar'), 'left'),
+            (8, cal.get_by_label('Your DayForge calendar link'), 'left'),
+            (9, cal.get_by_role('button', name='Copy'), 'top'),
+            (10, cal.get_by_role('button', name='Make a new link'), 'left'),
+            (11, cal.get_by_text(re.compile('^Two-way sync')), 'left'),
         ])
         ctx.close()
 
         # ---- Menu + Account settings ----
-        ctx, pg = open_page(b, 1280, 900, 1.5)
+        ctx, pg = open_planner(b)
         pg.get_by_label('Account menu').click()
-        menu = pg.get_by_role('button', name='Account settings').locator('xpath=..')
-        pg.get_by_role('button', name=re.compile('^Admin')).wait_for()
+        menu = pg.get_by_role('menu', name='Account menu')
+        menu.get_by_role('menuitem', name=re.compile('^Admin')).wait_for()
         capture(pg, out, 'menu', menu, [
-            (1, pg.get_by_role('button', name='Account settings'), 'left'),
-            (2, pg.get_by_role('button', name=re.compile('^Admin')), 'left'),
-            (3, pg.get_by_role('button', name='↻ Refresh app'), 'left'),
-            (4, pg.get_by_role('button', name='Getting started tour'), 'left'),
-            (5, pg.get_by_role('link', name=re.compile('Help & guide')), 'left'),
-            (6, pg.get_by_role('button', name='Sign out'), 'left'),
+            (1, menu.get_by_role('menuitem', name='Account settings'), 'left'),
+            (2, menu.get_by_role('menuitem', name=re.compile('^Calendar connections')), 'left'),
+            (3, menu.get_by_role('menuitem', name=re.compile('^Admin')), 'left'),
+            (4, menu.get_by_role('menuitem', name='↻ Refresh app'), 'left'),
+            (5, menu.get_by_role('menuitem', name='Getting started tour'), 'left'),
+            (6, menu.get_by_role('menuitem', name=re.compile('Help & guide')), 'left'),
+            (7, menu.get_by_role('menuitem', name='Sign out'), 'left'),
         ], pad=14)
-        pg.get_by_role('button', name='Account settings').click()
+        menu.get_by_role('menuitem', name='Account settings').click()
         acc = plate_of(pg, 'Account')
         capture(pg, out, 'account', acc, [
             (1, acc.get_by_text('When I open DayForge on this phone'), 'left'),
@@ -324,7 +481,7 @@ def run(out):
         # ---- Admin: change log + admins (desktop, admin account) ----
         ctx, pg = open_page(b, 1280, 900, 1.5, role='admin')
         pg.get_by_label('Account menu').click()
-        pg.get_by_role('button', name=re.compile('^Admin')).click()
+        pg.get_by_role('menuitem', name=re.compile('^Admin')).click()
         dlg = pg.get_by_role('dialog', name='Admin')
         dlg.get_by_role('heading', level=4).first.wait_for()
         capture(pg, out, 'admin-log', dlg, [
@@ -361,29 +518,32 @@ def run(out):
             ], pad=10)
             ctx.close()
 
-        # ---- Task editor ----
-        ctx, pg = open_page(b, 1280, 900, 1.5)
+        # ---- Task editor (tall window so the whole card fits) ----
+        ctx, pg = open_planner(b, 1280, 1250, hour=9)
         pg.get_by_text('Write project brief').first.click()
-        tm = plate_of(pg, 'Edit task')
-        capture(pg, out, 'task', tm, [
-            (1, tm.get_by_text('Title', exact=True), 'left'),
-            (2, tm.get_by_role('button', name=re.compile('Record voice note')), 'left'),
-            (3, tm.get_by_role('button', name=re.compile('Add file')), 'left'),
-            (4, tm.get_by_text('Type', exact=True), 'left'),
-            (5, tm.get_by_text(re.compile('^Pin as a general reminder')), 'left'),
-            (6, tm.get_by_text('Give this a date and time block'), 'left'),
-            (7, tm.get_by_text('Duration', exact=True), 'left'),
-            (8, tm.get_by_text('End time', exact=True), 'left'),
-            (9, tm.get_by_text('Repeats', exact=True), 'left'),
-            (10, tm.get_by_role('button', name='Send to tray'), 'left'),
-            (11, tm.get_by_role('button', name='Save changes'), 'left'),
-            (12, tm.get_by_role('button', name='Delete'), 'left'),
+        tm = pg.get_by_role('dialog', name='Edit task')
+        tm.wait_for()
+        pg.wait_for_timeout(300)
+        capture(pg, out, 'task', tm, pad=12, pins=[
+            (1, tm.get_by_role('button', name='Close'), 'right'),
+            (2, tm.get_by_role('button', name='Delete task'), 'top'),
+            (3, tm.get_by_role('button', name='Save', exact=True), 'left'),
+            (4, tm.get_by_label('Title', exact=True), 'left'),
+            (5, tm.get_by_role('group', name='Type'), 'left'),
+            (6, tm.get_by_role('switch', name='Give this a date and time block'), 'left'),
+            (7, tm.get_by_label('Start time'), 'top'),
+            (8, tm.get_by_label('Repeats'), 'left'),
+            (9, tm.get_by_role('switch', name='Pin as a general reminder'), 'left'),
+            (10, tm.get_by_label('Notes', exact=True), 'left'),
+            (11, tm.get_by_role('button', name=re.compile('Record voice note')), 'left'),
+            (12, tm.get_by_role('button', name=re.compile('Add file')), 'left'),
+            (13, tm.get_by_role('button', name='Move to Unscheduled'), 'left'),
         ])
         ctx.close()
 
         # ---- Routines (expanded) ----
-        ctx, pg = open_page(b, 1280, 900, 1.5)
-        pg.get_by_role('button', name='Routines').click()
+        ctx, pg = open_planner(b)
+        pg.get_by_role('navigation', name='Planner menu').get_by_role('button', name='Routines').click()
         pg.get_by_role('button', name=re.compile('^Weekday morning')).click()
         rt = plate_of(pg, 'Routine templates')
         capture(pg, out, 'routines', rt, [
@@ -396,8 +556,8 @@ def run(out):
         ctx.close()
 
         # ---- Export ----
-        ctx, pg = open_page(b, 1280, 900, 1.5)
-        pg.get_by_role('button', name='Export').click()
+        ctx, pg = open_planner(b)
+        pg.get_by_role('navigation', name='Planner menu').get_by_role('button', name='Export').click()
         ex = plate_of(pg, 'Export to calendar')
         capture(pg, out, 'export', ex, [
             (1, ex.get_by_text('Range', exact=True), 'left'),
@@ -407,22 +567,15 @@ def run(out):
         ])
         ctx.close()
 
-        # ---- Light theme + phone dashboard (no pins) ----
-        ctx, pg = open_page(b, 1280, 900, 1.5, theme='light')
-        capture(pg, out, 'dashboard-light', 'viewport')
-        ctx.close()
-        ctx, pg = open_page(b, 390, 844, 2)
-        capture(pg, out, 'phone-dashboard', 'viewport')
-        ctx.close()
-
         # ---- Notes screen (computer) ----
-        ctx, pg = open_page(b, 1280, 900, 1.5)
-        pg.get_by_role('button', name=re.compile('^Notes')).click()
+        ctx, pg = open_planner(b)
+        pg.get_by_role('navigation', name='Planner menu').get_by_role('button', name=re.compile('^Notes')).click()
         pg.get_by_role('button', name='Take a note…').wait_for()
         pg.wait_for_timeout(300)
         nav = pg.get_by_role('navigation', name='Notes menu')
+        kn = pg.locator('.keep-notes')  # the planner's own Main menu sits underneath
         capture(pg, out, 'notes', 'viewport', [
-            (1, pg.get_by_role('button', name='Main menu'), 'right'),
+            (1, kn.get_by_role('button', name='Main menu'), 'right'),
             (2, nav.get_by_text('Travel', exact=True), 'right'),
             (3, pg.get_by_label('Search notes'), 'left'),
             (4, pg.get_by_role('button', name='List view'), 'left'),
@@ -468,7 +621,7 @@ def run(out):
         pg.get_by_role('button', name='New note').wait_for()
         pg.wait_for_timeout(300)
         capture(pg, out, 'notes-phone', 'viewport', [
-            (1, pg.get_by_role('button', name='Main menu'), 'right'),
+            (1, pg.locator('.keep-notes').get_by_role('button', name='Main menu'), 'right'),
             (2, pg.get_by_label('Search notes'), 'center'),
             (3, pg.get_by_role('button', name='List view'), 'top'),
             (4, pg.get_by_role('button', name='New note'), 'left'),

@@ -20,6 +20,21 @@ Put a new release at the top, below this section:
 - Keep the date and title of a published release unchanged: they identify it, and changing them shows it again as new.
 - The build checks this file and fails on a typo in a tag or kind.
 
+## 2026-12-09 · A calendar-style planner
+- New: The planner looks and works like a calendar: your day hour by hour, or a whole week side by side. Switch with Day and Week at the top; each device remembers your choice.
+- New: A side menu on the left with New task, a month to jump to any date, and Planner, Notes, Routines, Export and Calendars.
+- New: Click an empty spot on the calendar to add a task that starts right there.
+- New: Drag tasks between hours and days, onto the "all day" row for a date without a time, or onto Unscheduled to take the time away. Undo appears after every move.
+- New: See your Google Calendar events on the planner. Paste a calendar's secret iCal link in ⋮ › Calendar connections; events update every 15 minutes.
+- New: See your DayForge tasks in Google Calendar, from a private link you add there once.
+- Improved: Add a task, Pinned and Unscheduled now sit together in one panel on the right, which you can hide.
+- Improved: On a phone: the week across the top, pinned reminders just below, a + button for a new task, and Day, Unscheduled and Notes along the bottom. Press a task's grip to drag it; scrolling never moves it.
+- Improved: A task opens as a cleaner card, with Date and time, Repeats and Pin as simple switches.
+- Improved: Calmer colors and type across the app, to match the Notes screen.
+- Removed: The Forecast strip; the month and the week strip take its place.
+- [Admins] Changed: Database update 011_calendar_connections.sql adds calendar connections and the private DayForge link (safe to run more than once).
+- [Admins] Changed: Two Supabase Edge Functions come with it: dayforge-ical (fetches a connected calendar, signed-in only) and dayforge-feed (serves the private DayForge link to Google). Neither uses the service_role key.
+
 ## 2026-12-09 · Notes get a new look
 - New: Notes opens on its own screen, laid out like a notes app: your notes as cards side by side, pinned ones on top, and a side menu with your labels, Archive and Trash.
 - New: Notes have a Title. Older notes show their first line as the title until you edit them.

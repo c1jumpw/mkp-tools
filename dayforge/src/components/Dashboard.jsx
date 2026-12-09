@@ -1,30 +1,44 @@
 /**
  * =============================================================================
  * FILE: src/components/Dashboard.jsx
- * VERSION: v15 (previously v1-v14 — see REVISION HISTORY below)
+ * VERSION: v16 (previously v1-v15 — see REVISION HISTORY below)
  * =============================================================================
  * PURPOSE
- *   The main authenticated screen: header (branding, actions, account menu),
- *   the two-column layout (quick-add/pinned sidebar + forecast/timeline/tray),
- *   and all the modals (task edit, routines, account). This is the "hub"
- *   component that owns which day is selected and wires the drag-and-drop
- *   context that lets tasks move between the tray and the timeline.
+ *   The main signed-in screen. Since v16 it's a calendar-style planner in
+ *   the same calm look as the Notes screen:
+ *     - TopBar (planner/TopBar.jsx): Today ‹ ›, the day or week shown,
+ *       Day/Week, the Unscheduled panel toggle, light/dark, ⋮ menu.
+ *     - SideNav (planner/Navigation.jsx): New task, a mini month, and
+ *       Planner · Notes · Routines · Export · Calendars. A rail or a drawer
+ *       on smaller screens.
+ *     - TimeGrid (planner/TimeGrid.jsx): Day or Week, 24 hours, an all-day
+ *       row, a now-line; click a slot to add a task there; drag to move.
+ *     - SidePanel (planner/SidePanel.jsx): one "Add a task…" box, Pinned,
+ *       Unscheduled (the old Quick add / Pinned / Tray boxes).
+ *     - Phones: a week strip, pinned chips, the day, a + button and a
+ *       bottom bar (Day · Unscheduled · Notes).
+ *   Plus every window that opens from here (task, routines, account,
+ *   export, notes, calendars, admin, tour, What's new).
  *
  * KEY RESPONSIBILITIES
- *   - Own `selectedDate` (which day's timeline/tray is showing) and the
- *     various "is a modal open" pieces of state.
- *   - Derive `dayTasks` / `scheduled` / `trayTasks` from the raw task list
- *     returned by useDayForgeData, expanding recurrence via occursOnDate().
- *   - Configure dnd-kit's DndContext + sensors, and handle the drop logic
- *     (schedule into an hour, or unschedule back to the tray) — including
- *     an "Undo" safety net (see UNDO TOAST below).
+ *   - Own the selected date, Day/Week view, layout choices (remembered per
+ *     device) and which window is open.
+ *   - Work out what each shown day contains (lib/calendarDates.js
+ *     tasksOnDay, which expands repeats) and the connected-calendar events
+ *     (hooks/useCalendarEvents.js).
+ *   - dnd-kit: drop on an hour ("slot:<iso>:<hour>"), on a day's all-day
+ *     row ("day:<iso>") or on Unscheduled ("tray"), with Undo.
+ *
+ * LAYOUT BY WIDTH
+ *   < 768px  phone: drawer menu, week strip, bottom bar, Day view only.
+ *   768-1023 rail menu; Unscheduled opens over the calendar.
+ *   >= 1024  Unscheduled docked on the right (can be hidden).
+ *   >= 1280  menu expanded by default.
  *
  * DATA FLOW
- *   useDayForgeData() (Supabase-backed) --> Dashboard (derives day-specific
- *   views) --> child components (QuickAdd, PinnedReminders, ForecastStrip,
- *   Timeline, UnscheduledTray, TaskModal, RoutinesPanel, AccountModal).
- *   Child components call back up into `data.*` functions passed down as
- *   props; Dashboard itself never talks to Supabase directly.
+ *   useDayForgeData() (Supabase) --> Dashboard --> planner components and
+ *   windows, which call back into data.* functions. Dashboard never talks
+ *   to Supabase directly.
  *
  * UNDO TOAST (new in v4)
  *   Every drag-and-drop reschedule/unschedule snapshots the task's PREVIOUS
@@ -122,21 +136,23 @@
  *       archive, trash, restore, copy and empty-trash actions; the Notes
  *       badge counts only notes still under Notes (not archived, trashed or
  *       turned into tasks).
+ *   v16 (2026-12-09) — calendar-style planner (see PURPOSE): replaces the
+ *       header button row, Quick add, Pinned, Forecast, Timeline and Tray
+ *       with TopBar, SideNav, TimeGrid (Day/Week, all-day row, now-line,
+ *       click-to-add), SidePanel and the phone layout; the Undo toast uses
+ *       the Notes snackbar; "Calendar connections" in the ⋮ menu and the
+ *       side menu; connected-calendar events shown on the grid.
  * =============================================================================
  */
-
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { DndContext, PointerSensor, TouchSensor, useSensor, useSensors } from '@dnd-kit/core'
 import { useAuth } from '../context/AuthContext'
 import { useTheme } from '../context/ThemeContext'
 import { useDayForgeData } from '../hooks/useDayForgeData'
+import { useCalendarEvents } from '../hooks/useCalendarEvents'
 import { occursOnDate, toISODate, addDays } from '../lib/recurrence'
+import { tasksOnDay, weekDays, formatViewTitle, hourLabel, hhmm } from '../lib/calendarDates'
 import { buildICS, downloadICS } from '../lib/icsExport'
-import QuickAdd from './QuickAdd'
-import PinnedReminders from './PinnedReminders'
-import ForecastStrip from './ForecastStrip'
-import Timeline from './Timeline'
-import UnscheduledTray from './UnscheduledTray'
 import TaskModal from './TaskModal'
 import RoutinesPanel from './RoutinesPanel'
 import AccountModal from './AccountModal'
@@ -145,40 +161,95 @@ import NotesPanel from './NotesPanel'
 import GettingStartedTour from './GettingStartedTour'
 import WhatsNewModal from './WhatsNewModal'
 import AdminPanel from './AdminPanel'
+import CalendarConnections from './CalendarConnections'
+import TopBar, { AccountMenu } from './planner/TopBar'
+import TimeGrid from './planner/TimeGrid'
+import SidePanel from './planner/SidePanel'
+import { SideNav, BottomNav, WeekStrip } from './planner/Navigation'
+import EventPopover from './planner/EventPopover'
+import Icon from './notes/icons'
+import { Snackbar } from './notes/Dialogs'
 import { useRole } from '../hooks/useRole'
 import { AWAY_MS, getQuickNoteMode, isCaptureRun, isPhone } from '../lib/quickNote'
 import { useOnboarding } from '../hooks/useOnboarding'
 
-const UNDO_TOAST_MS = 6000 // how long the "Undo" toast stays on screen
+const VIEW_KEY = 'dayforge-planner-view' // 'day' | 'week'
+const NAV_KEY = 'dayforge-planner-nav' // 'expanded' | 'rail'
+const PANEL_KEY = 'dayforge-planner-panel' // 'open' | 'closed'
+
+/** Reads a per-device preference (null when unset or storage is blocked). */
+function readPref(key) {
+  try { return localStorage.getItem(key) } catch { return null }
+}
+/** Stores a per-device preference (ignored when storage is blocked). */
+function writePref(key, value) {
+  try { localStorage.setItem(key, value) } catch { /* storage blocked: lasts this visit only */ }
+}
+
+/** True while a CSS media query matches (updates live). */
+function useMedia(query) {
+  const [matches, setMatches] = useState(() => window.matchMedia(query).matches)
+  useEffect(() => {
+    const mq = window.matchMedia(query)
+    const on = () => setMatches(mq.matches)
+    on()
+    mq.addEventListener('change', on)
+    return () => mq.removeEventListener('change', on)
+  }, [query])
+  return matches
+}
+
+/** "Wed, Dec 9" for messages. */
+function shortDay(iso) {
+  return new Date(iso + 'T00:00:00').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })
+}
 
 export default function Dashboard() {
   const { signOut, user } = useAuth()
   const { theme, toggleTheme } = useTheme()
   const data = useDayForgeData()
 
-  const [selectedDate, setSelectedDate] = useState(new Date())
+  // ---- Layout ----
+  const narrow = useMedia('(max-width: 767px)')
+  const docked = useMedia('(min-width: 1024px)')
+  const wideNav = useMedia('(min-width: 1280px)')
+  const canHover = useMedia('(hover: hover) and (pointer: fine)')
+  const [viewPref, setViewPref] = useState(() => (readPref(VIEW_KEY) === 'week' ? 'week' : 'day'))
+  const view = narrow ? 'day' : viewPref
+  const [navPref, setNavPref] = useState(() => readPref(NAV_KEY))
+  const navMode = narrow ? 'drawer' : navPref || (wideNav ? 'expanded' : 'rail')
+  const [drawerOpen, setDrawerOpen] = useState(false)
+  const [panelPref, setPanelPref] = useState(() => readPref(PANEL_KEY) || 'open')
+  const [overlayPanel, setOverlayPanel] = useState(false) // 768-1023: Unscheduled over the calendar
+  const panelVisible = !narrow && (docked ? panelPref === 'open' : overlayPanel)
+  const [phoneTab, setPhoneTab] = useState('day') // 'day' | 'unscheduled'
+
+  // ---- What's shown ----
+  const [selectedDate, setSelectedDate] = useState(() => new Date())
+  const dateISO = toISODate(selectedDate)
+  const shownDates = useMemo(() => (view === 'week' ? weekDays(selectedDate) : [selectedDate]), [view, selectedDate])
+
+  // ---- Windows ----
   const [editingTask, setEditingTask] = useState(null)
-  const [creatingNew, setCreatingNew] = useState(false)
+  const [creatingNew, setCreatingNew] = useState(null) // null | { date, start } for a new task
   const [routinesOpen, setRoutinesOpen] = useState(false)
   const [accountOpen, setAccountOpen] = useState(false)
-  const [menuOpen, setMenuOpen] = useState(false) // small header dropdown: Account / Sign out
-  const [exportOpen, setExportOpen] = useState(false) // Export options modal
-  const [notesOpen, setNotesOpen] = useState(false) // Notepad panel
-  // Role (v13): null while checking, then 'admin' | 'user'. Decides whether
-  // the ⋮ menu shows Admin and which What's-new items this person sees.
+  const [exportOpen, setExportOpen] = useState(false)
+  const [notesOpen, setNotesOpen] = useState(false)
+  const [calendarsOpen, setCalendarsOpen] = useState(false)
+  const [eventPopover, setEventPopover] = useState(null) // { event, anchor }
   const { role, uncertain: roleUncertain } = useRole()
-  // Tour on an account's first sign-in, What's new after updates (v13).
-  // Waits (null) while the role is unknown or couldn't be checked.
   const onboarding = useOnboarding(roleUncertain ? null : role)
-  // Admin panel: null = closed, else the tab to open on ('log' | 'commits' | 'admins').
   const [adminTab, setAdminTab] = useState(null)
+  const [snack, setSnack] = useState(null) // { id, text, undo? }
 
-  // Quick note on open (v14). quickOpen = { nonce, mode } asks NotesPanel to
-  // go straight to its editor; null = no request.
+  // ---- Connected calendars (Google etc.) ----
+  const calendars = useCalendarEvents(shownDates)
+
+  // ---- Quick note on open (v14) ----
   const [quickOpen, setQuickOpen] = useState(null)
-  // True while another window is open that the note editor must not cover.
   const quickBlockedRef = useRef(false)
-  quickBlockedRef.current = !!(editingTask || creatingNew || routinesOpen || accountOpen || exportOpen || adminTab || onboarding.tourOpen)
+  quickBlockedRef.current = !!(editingTask || creatingNew || routinesOpen || accountOpen || exportOpen || calendarsOpen || adminTab || onboarding.tourOpen)
 
   /** Opens the note editor if this is a phone, the setting allows it and nothing else is open. */
   function requestQuickNote() {
@@ -210,96 +281,67 @@ export default function Dashboard() {
     return () => document.removeEventListener('visibilitychange', onVisibility)
   }, [])
 
-  // Undo toast: { message, taskId, previousFields } | null.
-  // previousFields holds exactly what to pass back to updateTask() to revert.
-  const [undoToast, setUndoToast] = useState(null)
-  const undoTimerRef = useRef(null)
-
-  const dateISO = toISODate(selectedDate)
-
-  // dnd-kit sensors. PointerSensor's 8px distance keeps plain taps from
-  // misfiring as drags on desktop/trackpad. TouchSensor's delay+tolerance
-  // gives the drag HANDLE (see TaskBlock.jsx v4) a deliberate long-press
-  // feel on touch devices — it's no longer responsible for protecting
-  // scrolling, since only the small handle carries touch-action:none now.
-  const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
-    useSensor(TouchSensor, { activationConstraint: { delay: 150, tolerance: 8 } })
-  )
-
-  // Scheduled + pinned-excluded tasks that occur on the selected day,
-  // expanding recurrence rules via occursOnDate() (see lib/recurrence.js).
-  const dayTasks = useMemo(
-    () => data.tasks.filter((t) => !t.pinned && t.date && occursOnDate(t, selectedDate)),
-    [data.tasks, selectedDate]
-  )
-  const scheduled = dayTasks.filter((t) => t.start_time)
-
-  // Tray = tasks with no date at all, PLUS today's dated tasks that don't yet
-  // have a start_time (e.g. added via a routine item with no time set).
-  const unscheduledToday = useMemo(
-    () => data.tasks.filter((t) => !t.pinned && !t.date && t.recurrence === 'none'),
-    [data.tasks]
-  )
-  const trayTasks = [...unscheduledToday, ...dayTasks.filter((t) => !t.start_time)]
-
-  // Backlog count for the Notes header button's badge — notes not yet
-  // converted into a task, i.e. still needing to be "sorted".
-  const unconvertedNotesCount = data.notes.filter((n) => !n.converted && !n.archived && !n.trashed_at).length
-
-  // Per-day task counts for the 7-day forecast strip's little "N tasks" labels.
-  const taskCountByDate = useMemo(() => {
-    const counts = {}
-    for (let i = 0; i < 7; i++) {
-      const d = addDays(new Date(), i)
+  // ---- Derived lists ----
+  const { timedByIso, untimedByIso } = useMemo(() => {
+    const timed = {}
+    const untimed = {}
+    for (const d of shownDates) {
       const iso = toISODate(d)
-      counts[iso] = data.tasks.filter((t) => !t.pinned && t.date && occursOnDate(t, d)).length
+      const r = tasksOnDay(data.tasks, d)
+      timed[iso] = r.timed
+      untimed[iso] = r.untimed
     }
-    return counts
-  }, [data.tasks])
+    return { timedByIso: timed, untimedByIso: untimed }
+  }, [data.tasks, shownDates])
+  const pinnedTasks = data.tasks.filter((t) => t.pinned)
+  const unscheduled = data.tasks.filter((t) => !t.pinned && !t.date && t.recurrence === 'none')
+  const notesCount = data.notes.filter((n) => !n.converted && !n.archived && !n.trashed_at).length
+  // Phone week strip: which of this week's days have anything on them.
+  const busyDays = useMemo(() => {
+    const set = new Set()
+    for (const d of weekDays(selectedDate)) {
+      if (data.tasks.some((t) => !t.pinned && t.date && occursOnDate(t, d))) set.add(toISODate(d))
+      if (calendars.hasEventsOn(d)) set.add(toISODate(d))
+    }
+    return set
+    // calendars.hasEventsOn changes with its events.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data.tasks, selectedDate, calendars.version])
 
-  async function handleAddQuickLines(rows) {
-    await data.addTasksBulk(rows)
+  // ---- Messages with Undo ----
+  /** Shows a bottom message; `undo` (optional) is run by its Undo button. */
+  function showSnack(text, undo) {
+    setSnack({ id: Date.now() + Math.random(), text, undo })
   }
 
-  async function handlePinAdd(title) {
-    await data.addTask({ title, type: 'reminder', category: 'personal', pinned: true })
+  // ---- Adding ----
+  /** "Add a task…" box: one task per line, to Pinned or Unscheduled. */
+  async function handleAddRows(rows, pinned) {
+    await data.addTasksBulk(rows.map((r) => (pinned ? { ...r, pinned: true } : r)))
   }
 
-  // "Clear all pins" — bulk-deletes every currently pinned task. The
-  // confirmation prompt lives in PinnedReminders.jsx (closer to the button
-  // the user actually taps), so by the time this runs, confirmation already
-  // happened.
+  /** New task window, optionally at a day and time (click on the grid). */
+  function newTask(date = dateISO, start = null) {
+    setCreatingNew({ date, start })
+  }
+
+  /** Phone + button: the selected day at the next whole hour. */
+  function newTaskNextHour() {
+    const isToday = dateISO === toISODate(new Date())
+    const h = isToday ? Math.min(23, new Date().getHours() + 1) : 9
+    newTask(dateISO, hhmm(h * 60))
+  }
+
   async function handleClearPinned() {
-    const ids = data.tasks.filter((t) => t.pinned).map((t) => t.id)
-    await data.deleteTasksBulk(ids)
+    await data.deleteTasksBulk(pinnedTasks.map((t) => t.id))
   }
-
-  // "Clear tray" — bulk-deletes everything currently shown in the tray for
-  // the selected day. Confirmation lives in UnscheduledTray.jsx.
-  async function handleClearTray() {
-    await data.deleteTasksBulk(trayTasks.map((t) => t.id))
+  async function handleClearUnscheduled() {
+    await data.deleteTasksBulk(unscheduled.map((t) => t.id))
   }
 
   /**
-   * Forces a genuinely fresh reload of the app, bypassing whatever's
-   * cached — added because mobile browsers (especially a site "Added to
-   * Home Screen", which this app supports via index.html's apple-touch-icon
-   * setup) often have no visible pull-to-refresh or browser reload button,
-   * so there was previously no way to pick up a new deployment without
-   * manually clearing the browser's site data.
-   *
-   * HOW THIS ACTUALLY FORCES FRESHNESS: a plain window.location.reload()
-   * can still be served from cache by the browser/OS depending on how
-   * aggressively it caches the previous response for this exact URL.
-   * Instead, this navigates to the SAME page but with a new, unique query
-   * parameter — from the browser's perspective this is a different URL it
-   * has never cached, so it must fetch a fresh copy of index.html from the
-   * network. Since Vite fingerprints every JS/CSS bundle with a content
-   * hash in its filename, a fresh index.html from a NEW deployment
-   * automatically references the NEW bundle filenames too — old cached
-   * bundles simply become irrelevant rather than needing to be explicitly
-   * invalidated.
+   * Forces a fresh reload (new URL so nothing cached is reused) — phones
+   * with the app on the home screen have no other reload button.
    */
   function handleHardRefresh() {
     const url = new URL(window.location.href)
@@ -307,17 +349,10 @@ export default function Dashboard() {
     window.location.href = url.toString()
   }
 
+  // ---- Export (.ics download; unchanged logic since v6) ----
   /**
-   * Collects every scheduled occurrence (expanding recurrence via
-   * occursOnDate) across `numDays` days starting at `startDate`, filtered to
-   * the chosen categories AND types (both must match — see ExportModal.jsx
-   * header comment for why these are independent, combinable filters rather
-   * than one flat set of choices), in the plain-object shape
-   * icsExport.buildICS expects.
-   * @param {Date} startDate
-   * @param {number} numDays
-   * @param {string[]} categories - subset of ['personal', 'work']
-   * @param {string[]} types - subset of ['todo', 'reminder', 'event']
+   * Every scheduled occurrence across `numDays` days from `startDate`,
+   * matching the chosen categories AND types, shaped for buildICS.
    */
   function collectEventsForExport(startDate, numDays, categories, types) {
     const events = []
@@ -325,13 +360,7 @@ export default function Dashboard() {
       const d = addDays(startDate, i)
       const iso = toISODate(d)
       const occurring = data.tasks.filter(
-        (t) =>
-          !t.pinned &&
-          t.date &&
-          t.start_time &&
-          occursOnDate(t, d) &&
-          categories.includes(t.category) &&
-          types.includes(t.type)
+        (t) => !t.pinned && t.date && t.start_time && occursOnDate(t, d) && categories.includes(t.category) && types.includes(t.type)
       )
       for (const t of occurring) {
         events.push({
@@ -348,256 +377,238 @@ export default function Dashboard() {
     return events
   }
 
-  /**
-   * Called by ExportModal's "Download .ics" button with the user's chosen
-   * range/category/type filters. Builds the file and triggers the browser
-   * download, then closes the modal.
-   */
+  /** ExportModal's Download: builds the file and downloads it. */
   function handleExport(range, categories, types) {
     const numDays = range === 'week' ? 7 : 1
     const events = collectEventsForExport(selectedDate, numDays, categories, types)
     const endISO = toISODate(addDays(selectedDate, numDays - 1))
     const label = range === 'week' ? `${dateISO} to ${endISO}` : dateISO
     const filename = range === 'week' ? `dayforge-${dateISO}-to-${endISO}.ics` : `dayforge-${dateISO}.ics`
-    const ics = buildICS(events, `DayForge — ${label}`)
-    downloadICS(filename, ics)
+    downloadICS(filename, buildICS(events, `DayForge — ${label}`))
     setExportOpen(false)
   }
 
-  /**
-   * Shows the Undo toast for a just-applied drag change, replacing any
-   * currently-showing toast and resetting its auto-dismiss timer. Kept as
-   * its own function since handleDragEnd has two call sites (schedule vs.
-   * unschedule) that both need this same "show + auto-dismiss" behavior.
-   */
-  function showUndoToast(message, taskId, previousFields) {
-    if (undoTimerRef.current) clearTimeout(undoTimerRef.current)
-    setUndoToast({ message, taskId, previousFields })
-    undoTimerRef.current = setTimeout(() => setUndoToast(null), UNDO_TOAST_MS)
-  }
+  // ---- Drag and drop ----
+  // 8px before a mouse drag starts (clicks stay clicks); a short press on
+  // touch grips.
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 150, tolerance: 8 } })
+  )
 
-  async function handleUndo() {
-    if (!undoToast) return
-    if (undoTimerRef.current) clearTimeout(undoTimerRef.current)
-    await data.updateTask(undoToast.taskId, undoToast.previousFields)
-    setUndoToast(null)
-  }
-
-  /**
-   * Handles the end of a drag gesture from dnd-kit. Two possible outcomes:
-   *   1. Dropped on the tray (`over.id === 'tray'`) -> clear date/start_time.
-   *   2. Dropped on an hour row (`over.id === 'hour-N'`) -> set date to the
-   *      selected day and start_time to N:00 (hour-level snap; see Timeline
-   *      header comment for why minute precision isn't handled by drag).
-   * If `over` is null (dropped outside any droppable), this is a no-op —
-   * dnd-kit already snaps the item back to its origin visually.
-   * Both branches snapshot the task's pre-drag date/start_time/recurrence
-   * and surface an Undo toast afterward (see showUndoToast above).
-   */
-  function handleDragEnd(event) {
-    const { active, over } = event
+  /** Applies a drop and offers Undo (restores date, time and repeat). */
+  function handleDragEnd({ active, over }) {
     if (!over) return
     const task = active.data.current?.task
     if (!task) return
-
-    const previousFields = { date: task.date, start_time: task.start_time, recurrence: task.recurrence }
-
-    if (over.id === 'tray') {
-      if (task.date || task.start_time) {
-        data.updateTask(task.id, { date: null, start_time: null })
-        showUndoToast(`Sent "${task.title}" back to the tray`, task.id, previousFields)
-      }
+    const before = { date: task.date, start_time: task.start_time, recurrence: task.recurrence }
+    const undo = () => data.updateTask(task.id, before).catch(() => showSnack('Could not undo'))
+    const id = String(over.id)
+    if (id === 'tray') {
+      if (!task.date && !task.start_time) return
+      data.updateTask(task.id, { date: null, start_time: null, recurrence: 'none' })
+      showSnack(`Moved "${task.title}" to Unscheduled`, undo)
       return
     }
-    if (typeof over.id === 'string' && over.id.startsWith('hour-')) {
-      const hour = over.data.current.hour
-      const newStart = `${String(hour).padStart(2, '0')}:00`
-      data.updateTask(task.id, { date: dateISO, start_time: newStart, recurrence: task.date ? task.recurrence : 'none' })
-      showUndoToast(`Moved "${task.title}" to ${formatHourLabel(hour)}`, task.id, previousFields)
+    // A repeating task keeps repeating from its new day; a one-off just moves.
+    const recurrence = task.date ? task.recurrence : 'none'
+    if (id.startsWith('slot:')) {
+      const { iso, hour } = over.data.current
+      const start = hhmm(hour * 60)
+      if (task.date === iso && task.start_time?.slice(0, 5) === start) return
+      data.updateTask(task.id, { date: iso, start_time: start, recurrence })
+      showSnack(`Moved "${task.title}" to ${hourLabel(hour)}, ${shortDay(iso)}`, undo)
+    } else if (id.startsWith('day:')) {
+      const { iso } = over.data.current
+      if (task.date === iso && !task.start_time) return
+      data.updateTask(task.id, { date: iso, start_time: null, recurrence })
+      showSnack(`Moved "${task.title}" to ${shortDay(iso)}, no time`, undo)
     }
   }
 
+  // ---- Navigation ----
+  const step = view === 'week' ? 7 : 1
+  const goToday = () => setSelectedDate(new Date())
+  const goPrev = () => setSelectedDate((d) => addDays(d, -step))
+  const goNext = () => setSelectedDate((d) => addDays(d, step))
+
+  /** Day/Week, remembered on this device. */
+  function changeView(v) {
+    setViewPref(v)
+    writePref(VIEW_KEY, v)
+  }
+
+  /** ☰: drawer on phones, expanded/rail otherwise (remembered). */
+  function toggleNav() {
+    if (navMode === 'drawer') return setDrawerOpen((o) => !o)
+    const next = navMode === 'expanded' ? 'rail' : 'expanded'
+    setNavPref(next)
+    writePref(NAV_KEY, next)
+  }
+
+  /** Unscheduled panel: docked show/hide (remembered) or the overlay. */
+  function togglePanel() {
+    if (docked) {
+      const next = panelPref === 'open' ? 'closed' : 'open'
+      setPanelPref(next)
+      writePref(PANEL_KEY, next)
+    } else {
+      setOverlayPanel((o) => !o)
+    }
+  }
+
+  const navItems = [
+    { key: 'planner', icon: 'calendar', text: 'Planner', current: !notesOpen, onClick: () => setNotesOpen(false) },
+    { key: 'notes', icon: 'bulb', text: 'Notes', badge: notesCount, onClick: () => setNotesOpen(true) },
+    { key: 'routines', icon: 'repeat', text: 'Routines', onClick: () => setRoutinesOpen(true) },
+    { key: 'export', icon: 'download', text: 'Export', onClick: () => setExportOpen(true) },
+    { key: 'calendars', icon: 'link', text: 'Calendars', onClick: () => setCalendarsOpen(true) },
+  ]
+
+  const accountMenu = (
+    <AccountMenu
+      role={role}
+      actions={{
+        account: () => setAccountOpen(true),
+        calendars: () => setCalendarsOpen(true),
+        admin: () => setAdminTab('log'),
+        refresh: handleHardRefresh,
+        tour: () => onboarding.openTour(),
+        signOut,
+      }}
+    />
+  )
+
+  const sidePanel = (
+    <SidePanel
+      pinned={pinnedTasks}
+      unscheduled={unscheduled}
+      dateISO={dateISO}
+      isCompletedOn={data.isCompletedOn}
+      onToggleDay={data.toggleCompletion}
+      onTogglePinned={(t) => data.updateTask(t.id, { completed: !t.completed })}
+      onEdit={setEditingTask}
+      onDelete={(t) => data.deleteTask(t.id)}
+      onAdd={handleAddRows}
+      onClearPinned={handleClearPinned}
+      onClearUnscheduled={handleClearUnscheduled}
+      canHover={canHover}
+      allowDrag={!narrow}
+    />
+  )
+
+  const grid = (
+    <TimeGrid
+      dates={shownDates}
+      timedByIso={timedByIso}
+      untimedByIso={untimedByIso}
+      eventsByIso={calendars.eventsByIso}
+      isCompletedOn={data.isCompletedOn}
+      onToggle={data.toggleCompletion}
+      onEditTask={setEditingTask}
+      onSlotClick={(iso, time) => newTask(iso, time)}
+      onEventClick={(event, anchor) => setEventPopover({ event, anchor })}
+      onPickDay={(d) => { setSelectedDate(d); changeView('day') }}
+      canHover={canHover}
+      showHeader={view === 'week' || !narrow}
+      scrollKey={`${view}:${toISODate(shownDates[0])}:${phoneTab}`}
+    />
+  )
+
   return (
-    <div className="min-h-screen pb-16">
-      {/* Header spacing notes (mobile fix):
-          - pt-[max(...)] adds real top padding on top of whatever the
-            device's notch/status-bar safe area already reserves (env(...)
-            resolves to 0 on devices without a notch, so this is a no-op
-            there and just uses the 0.75rem/1rem floor). Without this,
-            testing found the action row sitting flush against the very top
-            edge on some smaller phones, making the top of "Routines" /
-            "Export" / "+ New task" hard to tap accurately.
-          - flex-wrap + gap-y on the actions row lets buttons wrap onto a
-            second line on narrow viewports instead of being squeezed
-            edge-to-edge, which was shrinking effective tap targets. */}
-      <header
-        className="border-b border-[var(--color-line)] px-4 sm:px-8 pb-4 flex flex-wrap items-center justify-between gap-y-3 sticky top-0 bg-[var(--color-ink)]/95 backdrop-blur z-10"
-        style={{ paddingTop: 'max(1rem, env(safe-area-inset-top))' }}
-      >
-        <div className="flex items-center gap-2">
-          <svg width="22" height="22" viewBox="0 0 32 32">
-            <rect width="32" height="32" rx="6" fill="var(--color-surface)" />
-            <path d="M8 22 L16 8 L20 8 L14 18 L24 18 L14 26 Z" fill="var(--color-ember)" />
-          </svg>
-          <span className="[font-family:var(--font-display)] text-xl tracking-wide uppercase">DayForge</span>
-        </div>
+    <div className="k-ui fixed inset-0 flex flex-col" data-planner>
+      <TopBar
+        narrow={narrow}
+        title={formatViewTitle(selectedDate, view)}
+        selected={selectedDate}
+        view={view}
+        onView={changeView}
+        onToday={goToday}
+        onPrev={goPrev}
+        onNext={goNext}
+        onPickDate={setSelectedDate}
+        onMenu={toggleNav}
+        theme={theme}
+        onToggleTheme={toggleTheme}
+        showPanelToggle={!narrow}
+        panelOpen={panelVisible}
+        onTogglePanel={togglePanel}
+        unscheduledCount={unscheduled.length}
+        accountMenu={accountMenu}
+      />
 
-        <div className="flex flex-wrap items-center gap-2">
-          {/* Theme toggle — sun/moon glyph swaps based on current theme. */}
-          <button
-            onClick={toggleTheme}
-            aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-            title={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-            className="text-sm border border-[var(--color-line)] rounded w-9 h-9 flex items-center justify-center hover:border-[var(--color-steel)] transition"
-          >
-            {theme === 'dark' ? '☀' : '☾'}
-          </button>
+      <DndContext sensors={sensors} onDragEnd={handleDragEnd}>
+        <div className="flex flex-1 min-h-0 relative">
+          {navMode !== 'drawer' && (
+            <SideNav mode={navMode} selected={selectedDate} onPickDate={setSelectedDate} onNewTask={() => newTask(dateISO, '09:00')} items={navItems} />
+          )}
 
-          <button
-            onClick={() => setRoutinesOpen(true)}
-            className="text-sm border border-[var(--color-line)] rounded px-3 py-2 hover:border-[var(--color-steel)] transition"
-          >
-            Routines
-          </button>
-
-          {/* Notepad — see NotesPanel.jsx for the raw-capture "sort later"
-              feature. Badge shows the un-sorted (not yet converted) count,
-              so the backlog is visible without opening the panel. */}
-          <button
-            onClick={() => setNotesOpen(true)}
-            className="relative text-sm border border-[var(--color-line)] rounded px-3 py-2 hover:border-[var(--color-steel)] transition"
-          >
-            Notes
-            {unconvertedNotesCount > 0 && (
-              <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[var(--color-ember)] text-[var(--color-ink)] text-[10px] font-bold flex items-center justify-center">
-                {unconvertedNotesCount}
-              </span>
-            )}
-          </button>
-
-          {/* Opens ExportModal, where range + category + type filters are
-              chosen before the .ics download happens — see ExportModal.jsx
-              and handleExport() above for the filtering logic. */}
-          <button
-            onClick={() => setExportOpen(true)}
-            className="text-sm border border-[var(--color-line)] rounded px-3 py-2 hover:border-[var(--color-steel)] transition"
-          >
-            Export
-          </button>
-
-          <button
-            onClick={() => setCreatingNew(true)}
-            className="text-sm bg-[var(--color-ember)] text-[var(--color-ink)] font-semibold rounded px-3 py-2 hover:brightness-110 transition"
-          >
-            + New task
-          </button>
-
-          {/* Small account dropdown, keeps Account/Sign out out of the main
-              button row so the header stays uncluttered as features grow. */}
-          <div className="relative">
-            <button
-              onClick={() => setMenuOpen((v) => !v)}
-              aria-label="Account menu"
-              className="text-sm border border-[var(--color-line)] rounded w-9 h-9 flex items-center justify-center hover:border-[var(--color-steel)] transition"
-            >
-              ⋮
-            </button>
-            {menuOpen && (
+          <main className="flex-1 min-w-0 flex flex-col">
+            {narrow && phoneTab === 'day' && (
               <>
-                {/* Invisible backdrop closes the menu on outside click. */}
-                <div className="fixed inset-0 z-20" onClick={() => setMenuOpen(false)} />
-                <div className="absolute right-0 mt-2 w-48 plate rounded-md py-1 z-30">
-                  <button
-                    onClick={() => { setAccountOpen(true); setMenuOpen(false) }}
-                    className="w-full text-left px-3 py-2 text-sm hover:bg-[var(--color-surface-raised)] transition"
-                  >
-                    Account settings
-                  </button>
-                  {role === 'admin' && (
-                    <button
-                      onClick={() => { setAdminTab('log'); setMenuOpen(false) }}
-                      className="w-full text-left px-3 py-2 text-sm hover:bg-[var(--color-surface-raised)] transition"
-                    >
-                      Admin
-                      <span className="block text-[11px] text-[var(--color-muted)]">Change log · admins</span>
-                    </button>
-                  )}
-                  <button
-                    onClick={handleHardRefresh}
-                    className="w-full text-left px-3 py-2 text-sm hover:bg-[var(--color-surface-raised)] transition"
-                  >
-                    ↻ Refresh app
-                  </button>
-                  <button
-                    onClick={() => { onboarding.openTour(); setMenuOpen(false) }}
-                    className="w-full text-left px-3 py-2 text-sm hover:bg-[var(--color-surface-raised)] transition"
-                  >
-                    Getting started tour
-                  </button>
-                  {/* Help & guide (v11) — a real link, not a button, so it
-                      works as normal navigation (and long-press/open-in-new-tab
-                      on desktop). The guide is a static page under public/guide/. */}
-                  <a
-                    href="/guide/index.html"
-                    onClick={() => setMenuOpen(false)}
-                    className="block w-full text-left px-3 py-2 text-sm hover:bg-[var(--color-surface-raised)] transition"
-                  >
-                    ? Help &amp; guide
-                  </a>
-                  <button
-                    onClick={signOut}
-                    className="w-full text-left px-3 py-2 text-sm text-[var(--color-ember)] hover:bg-[var(--color-surface-raised)] transition"
-                  >
-                    Sign out
-                  </button>
-                </div>
+                <WeekStrip selected={selectedDate} onPick={setSelectedDate} busyDays={busyDays} />
+                {pinnedTasks.length > 0 && (
+                  <div className="flex gap-1.5 overflow-x-auto px-3 py-2 border-b border-[var(--k-border)] flex-shrink-0" data-pinned-strip>
+                    {pinnedTasks.map((t) => (
+                      <button
+                        key={t.id}
+                        type="button"
+                        onClick={() => setEditingTask(t)}
+                        className={'flex-shrink-0 max-w-[60vw] truncate h-8 px-3 rounded-full border border-[var(--k-border)] text-xs inline-flex items-center gap-1.5 ' + (t.completed ? 'line-through text-[var(--k-muted)]' : '')}
+                      >
+                        <Icon name="pin" size={13} filled /> {t.title}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </>
             )}
-          </div>
-        </div>
-      </header>
+            {(!narrow || phoneTab === 'day') && <div className="flex-1 min-h-0">{grid}</div>}
+            {narrow && phoneTab === 'unscheduled' && <div className="flex-1 min-h-0">{sidePanel}</div>}
+          </main>
 
-      <main className="px-4 sm:px-8 py-6 max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-[320px_1fr] gap-5">
-        <div className="space-y-5 order-2 lg:order-1">
-          <QuickAdd onAddLines={handleAddQuickLines} />
-          <PinnedReminders
-            tasks={data.tasks}
-            onAdd={handlePinAdd}
-            onToggle={(t) => data.updateTask(t.id, { completed: !t.completed })}
-            onDelete={data.deleteTask}
-            onClearAll={handleClearPinned}
-            onEdit={setEditingTask}
-          />
+          {panelVisible && (
+            <aside
+              className={
+                'w-[340px] flex-shrink-0 border-l border-[var(--k-border)] bg-[var(--k-bg)] ' +
+                (docked ? '' : 'absolute right-0 inset-y-0 z-40 shadow-[var(--k-shadow-lg)]')
+              }
+              aria-label="Unscheduled and pinned"
+            >
+              {sidePanel}
+            </aside>
+          )}
         </div>
+      </DndContext>
 
-        <div className="space-y-5 order-1 lg:order-2">
-          <ForecastStrip selectedDate={selectedDate} onSelect={setSelectedDate} taskCountByDate={taskCountByDate} />
-          <DndContext sensors={sensors} onDragEnd={handleDragEnd}>
-            <div className="grid grid-cols-1 md:grid-cols-[1fr_240px] gap-4 items-start">
-              <Timeline
-                dayTasks={scheduled}
-                dateISO={dateISO}
-                isCompletedOn={data.isCompletedOn}
-                toggleCompletion={data.toggleCompletion}
-                onEdit={setEditingTask}
-                onDelete={(t) => data.deleteTask(t.id)}
-              />
-              <UnscheduledTray
-                tasks={trayTasks}
-                dateISO={dateISO}
-                isCompletedOn={data.isCompletedOn}
-                toggleCompletion={data.toggleCompletion}
-                onEdit={setEditingTask}
-                onDelete={(t) => data.deleteTask(t.id)}
-                onClearAll={handleClearTray}
-              />
-            </div>
-          </DndContext>
-        </div>
-      </main>
+      {narrow && (
+        <BottomNav
+          items={[
+            { key: 'day', icon: 'calendar', text: 'Day', current: phoneTab === 'day', onClick: () => setPhoneTab('day') },
+            { key: 'unscheduled', icon: 'inbox', text: 'Unscheduled', badge: unscheduled.length, current: phoneTab === 'unscheduled', onClick: () => setPhoneTab('unscheduled') },
+            { key: 'notes', icon: 'bulb', text: 'Notes', badge: notesCount, onClick: () => setNotesOpen(true) },
+          ]}
+        />
+      )}
+      {narrow && phoneTab === 'day' && (
+        <button
+          type="button"
+          onClick={newTaskNextHour}
+          aria-label="New task"
+          title="New task"
+          className="fixed right-4 z-30 w-14 h-14 rounded-2xl bg-[var(--k-elevated)] shadow-[var(--k-shadow-lg)] flex items-center justify-center text-[var(--color-ember)]"
+          style={{ bottom: 'calc(5.25rem + env(safe-area-inset-bottom))' }}
+        >
+          <Icon name="plus" size={30} />
+        </button>
+      )}
+      {navMode === 'drawer' && (
+        <SideNav mode="drawer" open={drawerOpen} onClose={() => setDrawerOpen(false)} selected={selectedDate} onPickDate={setSelectedDate} onNewTask={newTaskNextHour} items={navItems} />
+      )}
+
+      {eventPopover && <EventPopover event={eventPopover.event} anchor={eventPopover.anchor} onClose={() => setEventPopover(null)} />}
 
       {onboarding.tourOpen && <GettingStartedTour onClose={onboarding.closeTour} />}
-
       {onboarding.whatsNew && !onboarding.tourOpen && (
         <WhatsNewModal
           releases={onboarding.whatsNew}
@@ -606,29 +617,23 @@ export default function Dashboard() {
           onOpenChangelog={() => { onboarding.closeWhatsNew(); setAdminTab('log') }}
         />
       )}
-
       {adminTab && role === 'admin' && (
-        <AdminPanel
-          changelog={onboarding.changelog}
-          currentUserId={user?.id}
-          initialTab={adminTab}
-          onClose={() => setAdminTab(null)}
-        />
+        <AdminPanel changelog={onboarding.changelog} currentUserId={user?.id} initialTab={adminTab} onClose={() => setAdminTab(null)} />
       )}
 
       {(editingTask || creatingNew) && (
         <TaskModal
           task={editingTask}
-          defaultDate={dateISO}
+          defaultDate={creatingNew?.date || dateISO}
+          defaultStart={creatingNew?.start || null}
           onSave={async (fields) => {
             if (editingTask) await data.updateTask(editingTask.id, fields)
             else await data.addTask(fields)
           }}
           onDelete={data.deleteTask}
-          onClose={() => { setEditingTask(null); setCreatingNew(false) }}
+          onClose={() => { setEditingTask(null); setCreatingNew(null) }}
         />
       )}
-
       {routinesOpen && (
         <RoutinesPanel
           routines={data.routines}
@@ -642,11 +647,9 @@ export default function Dashboard() {
           onClose={() => setRoutinesOpen(false)}
         />
       )}
-
       {accountOpen && <AccountModal onClose={() => setAccountOpen(false)} />}
-
       {exportOpen && <ExportModal onExport={handleExport} onClose={() => setExportOpen(false)} />}
-
+      {calendarsOpen && <CalendarConnections calendars={calendars} onClose={() => setCalendarsOpen(false)} />}
       {notesOpen && (
         <NotesPanel
           notes={data.notes}
@@ -669,30 +672,7 @@ export default function Dashboard() {
           onClose={() => { setNotesOpen(false); setQuickOpen(null) }}
         />
       )}
-
-      {/* Undo toast for drag-triggered reschedule/unschedule — see UNDO
-          TOAST in this file's header comment for rationale. */}
-      {undoToast && (
-        <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 plate rounded-md px-4 py-2.5 flex items-center gap-3 rise-in">
-          <span className="text-sm">{undoToast.message}</span>
-          <button
-            onClick={handleUndo}
-            className="text-sm font-semibold text-[var(--color-ember)] hover:brightness-110"
-          >
-            Undo
-          </button>
-        </div>
-      )}
+      <Snackbar snack={snack} onDismiss={() => setSnack(null)} />
     </div>
   )
-}
-
-// Formats an hour-of-day integer (0-23) as a 12-hour clock label for the
-// undo toast's message, e.g. 14 -> "2 PM". Small and local to this file
-// rather than importing Timeline's identical helper, to keep Timeline.jsx
-// focused purely on rendering concerns.
-function formatHourLabel(h) {
-  const period = h >= 12 ? 'PM' : 'AM'
-  const h12 = h % 12 === 0 ? 12 : h % 12
-  return `${h12} ${period}`
 }

@@ -1,7 +1,7 @@
 /**
  * =============================================================================
  * FILE: src/lib/supabaseClient.js
- * VERSION: v3 (previously v1-v2 — see REVISION HISTORY below)
+ * VERSION: v4 (previously v1-v3 — see REVISION HISTORY below)
  * =============================================================================
  * PURPOSE
  *   Creates and exports a single shared Supabase client instance used by every
@@ -49,6 +49,8 @@
  *       key (the newer form of the anon key; just as public).
  *       getLegacySupabase() returns a client for the OLD standalone project,
  *       used only by lib/moveData.js to copy each person's data across once.
+ *   v4 (2026-12-09) — `supabaseUrl` is exported, for links to this
+ *       project's edge functions (the DayForge calendar feed).
  * =============================================================================
  */
 
@@ -77,7 +79,8 @@ const LEGACY_SUPABASE_ANON_KEY =
 
 // Env vars (if set) win over the hardcoded fallback above — lets contributors
 // or future deploys override without editing source.
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || HARDCODED_SUPABASE_URL
+// Exported (v4) for links to this project's edge functions (calendar feed).
+export const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || HARDCODED_SUPABASE_URL
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || HARDCODED_SUPABASE_ANON_KEY
 
 // Defensive check: fail loudly and early rather than letting every later

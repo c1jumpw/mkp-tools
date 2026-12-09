@@ -1,7 +1,7 @@
 /**
  * =============================================================================
  * FILE: src/components/MoveGate.jsx
- * VERSION: v1 (2026-12-09)
+ * VERSION: v2 (2026-12-09; see REVISION HISTORY below)
  * =============================================================================
  * PURPOSE
  *   Sits between sign-in and the Dashboard. If this account hasn't had its
@@ -25,6 +25,9 @@
  *     says how many, and the old database still has them.
  *   - The screenshot script's example account has no old sign-in, so it
  *     passes straight through.
+ *   v2 (2026-12-09) — calendar-style planner restyle: the heading uses the
+ *       body font (no condensed capitals); colors and the flat card come from
+ *       the retuned theme (index.css v4). No behavior change.
  * =============================================================================
  */
 
@@ -78,7 +81,7 @@ export default function MoveGate({ children }) {
     <div className="min-h-screen flex items-center justify-center px-4">
       <div className="plate rounded-lg w-full max-w-sm p-6 rise-in" role="status" aria-live="polite">
         <p className="blueprint-tick uppercase mb-1">One-time update</p>
-        <h1 className="[font-family:var(--font-display)] uppercase tracking-wide text-xl mb-3">Moving your DayForge</h1>
+        <h1 className="font-medium text-xl mb-3">Moving your DayForge</h1>
 
         {(phase === 'checking' || phase === 'moving') && (
           <>

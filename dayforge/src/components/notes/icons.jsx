@@ -1,7 +1,7 @@
 /**
  * =============================================================================
  * FILE: src/components/notes/icons.jsx
- * VERSION: v1 (2026-12-09)
+ * VERSION: v2 (2026-12-09)
  * =============================================================================
  * PURPOSE
  *   The small line icons used on the Notes screen (menu, search, pin,
@@ -16,6 +16,11 @@
  *   - Icons are decorative (aria-hidden); the button around each one carries
  *     the accessible name.
  *   - An unknown name renders nothing rather than throwing.
+ *
+ * REVISION HISTORY
+ *   v1  2026-12-09  Notes screen icons.
+ *   v2  2026-12-09  Planner icons too (calendar, chevrons, repeat, download,
+ *                   sun/moon, inbox, clock, notes, grip, link, gear).
  * =============================================================================
  */
 
@@ -117,6 +122,107 @@ const PATHS = {
     </>
   ),
   check: <path d="M5 12.5l4.5 4.5L19 7.5" />,
+  chevLeft: <path d="M14.5 6l-6 6 6 6" />,
+  chevRight: <path d="M9.5 6l6 6-6 6" />,
+  chevDown: <path d="M6 9.5l6 6 6-6" />,
+  calendar: (
+    <>
+      <rect x="3.5" y="5" width="17" height="15.5" rx="2" />
+      <path d="M3.5 10h17M8 3v4M16 3v4" />
+    </>
+  ),
+  dayView: (
+    <>
+      <rect x="3.5" y="4" width="17" height="16" rx="2" />
+      <path d="M3.5 9h17" />
+    </>
+  ),
+  weekView: (
+    <>
+      <rect x="3.5" y="4" width="17" height="16" rx="2" />
+      <path d="M3.5 9h17M9.2 9v11M14.8 9v11" />
+    </>
+  ),
+  repeat: (
+    <>
+      <path d="M17 3.5l3 3-3 3" />
+      <path d="M20 6.5H8.5A4.5 4.5 0 0 0 4 11v.5" />
+      <path d="M7 20.5l-3-3 3-3" />
+      <path d="M4 17.5h11.5A4.5 4.5 0 0 0 20 13v-.5" />
+    </>
+  ),
+  download: (
+    <>
+      <path d="M12 4v11M7.5 10.5L12 15l4.5-4.5" />
+      <path d="M4.5 16.5v2a1.5 1.5 0 0 0 1.5 1.5h12a1.5 1.5 0 0 0 1.5-1.5v-2" />
+    </>
+  ),
+  sun: (
+    <>
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4" />
+    </>
+  ),
+  moon: <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" />,
+  inbox: (
+    <>
+      <path d="M4 13.5l2.2-8A1.5 1.5 0 0 1 7.6 4.5h8.8a1.5 1.5 0 0 1 1.4 1l2.2 8" />
+      <path d="M4 13.5V18a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 20 18v-4.5h-4.5a3.5 3.5 0 0 1-7 0z" />
+    </>
+  ),
+  clock: (
+    <>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M12 7.5V12l3 2" />
+    </>
+  ),
+  notes: (
+    <>
+      <path d="M6 3.5h9l4 4v12a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-15a1 1 0 0 1 1-1z" />
+      <path d="M14.5 3.5V8H19M8.5 12.5h7M8.5 16h5" />
+    </>
+  ),
+  grip: (
+    <>
+      <circle cx="9" cy="6.5" r="1.2" />
+      <circle cx="15" cy="6.5" r="1.2" />
+      <circle cx="9" cy="12" r="1.2" />
+      <circle cx="15" cy="12" r="1.2" />
+      <circle cx="9" cy="17.5" r="1.2" />
+      <circle cx="15" cy="17.5" r="1.2" />
+    </>
+  ),
+  link: (
+    <>
+      <path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" />
+      <path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" />
+    </>
+  ),
+  gear: (
+    <>
+      <circle cx="12" cy="12" r="3" />
+      <path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.6-2-3.4-2.4 1a7.5 7.5 0 0 0-2.6-1.5L14 2.5h-4l-.4 2.5A7.5 7.5 0 0 0 7 6.5l-2.4-1-2 3.4 2 1.6a7.6 7.6 0 0 0 0 3l-2 1.6 2 3.4 2.4-1a7.5 7.5 0 0 0 2.6 1.5l.4 2.5h4l.4-2.5a7.5 7.5 0 0 0 2.6-1.5l2.4 1 2-3.4z" />
+    </>
+  ),
+  bell: (
+    <>
+      <path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z" />
+      <path d="M10 20.5a2.2 2.2 0 0 0 4 0" />
+    </>
+  ),
+  mic: (
+    <>
+      <rect x="9" y="3.5" width="6" height="11" rx="3" />
+      <path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" />
+    </>
+  ),
+  text: <path d="M4.5 7h15M4.5 12h15M4.5 17h9" />,
+  user: (
+    <>
+      <circle cx="12" cy="8.5" r="3.5" />
+      <path d="M5 20a7 7 0 0 1 14 0" />
+    </>
+  ),
   attach: <path d="M20 11.5l-8.2 8.2a5 5 0 0 1-7-7l8.6-8.6a3.4 3.4 0 0 1 4.8 4.8L9.6 17.5a1.8 1.8 0 0 1-2.6-2.6L14.5 7.4" />,
   task: (
     <>

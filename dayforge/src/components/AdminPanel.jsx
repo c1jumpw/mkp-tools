@@ -1,7 +1,7 @@
 /**
  * =============================================================================
  * FILE: src/components/AdminPanel.jsx
- * VERSION: v1 (2026-11-20)
+ * VERSION: v2 (2026-12-09; see REVISION HISTORY below)
  * =============================================================================
  * PURPOSE
  *   ⋮ › Admin — the admin-only area. Three tabs:
@@ -33,6 +33,9 @@
  *   - Admins tab before migration 009: the server error is shown as is.
  *   - Search matches a release's title or any of its lines.
  *   - Removing yourself as admin reloads the app, which hides this panel.
+ *   v2 (2026-12-09) — calendar-style planner restyle: the heading uses the
+ *       body font (no condensed capitals); colors and the flat card come from
+ *       the retuned theme (index.css v4). No behavior change.
  * =============================================================================
  */
 
@@ -175,7 +178,7 @@ function ChangeLogTab({ changelog }) {
       ) : (
         groupByMonth(visible).map((g) => (
           <section key={g.key}>
-            <h3 className="[font-family:var(--font-display)] uppercase tracking-wide text-sm text-[var(--color-muted)] mb-2">{g.label}</h3>
+            <h3 className="font-medium text-sm text-[var(--color-muted)] mb-2">{g.label}</h3>
             <ol className="relative border-l border-[var(--color-line)] ml-1.5 space-y-3">
               {g.rows.map((r) => (
                 <li key={r.id} className="relative pl-5">
@@ -234,7 +237,7 @@ function CommitsTab({ changelog }) {
         <p className="text-sm text-[var(--color-muted)] py-6 text-center">Nothing matches.</p>
       ) : groupByMonth(visible).map((g) => (
         <section key={g.key}>
-          <h3 className="[font-family:var(--font-display)] uppercase tracking-wide text-sm text-[var(--color-muted)] mb-1">{g.label}</h3>
+          <h3 className="font-medium text-sm text-[var(--color-muted)] mb-1">{g.label}</h3>
           <ul className="divide-y divide-[var(--color-line)] border-y border-[var(--color-line)]">
             {g.rows.map((c) => (
               <li key={c.sha} className="flex items-baseline gap-3 py-2 text-sm">
@@ -363,7 +366,7 @@ export default function AdminPanel({ changelog, currentUserId, initialTab = 'log
           <div className="flex items-center justify-between mb-3">
             <div>
               <p className="blueprint-tick uppercase">Admins only</p>
-              <h2 className="[font-family:var(--font-display)] uppercase tracking-wide text-xl leading-tight">Admin</h2>
+              <h2 className="font-medium text-xl leading-tight">Admin</h2>
             </div>
             <button onClick={onClose} aria-label="Close" className="text-[var(--color-muted)] hover:text-[var(--color-paper)]">✕</button>
           </div>

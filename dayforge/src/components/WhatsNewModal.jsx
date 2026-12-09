@@ -1,7 +1,7 @@
 /**
  * =============================================================================
  * FILE: src/components/WhatsNewModal.jsx
- * VERSION: v1 (2026-11-20)
+ * VERSION: v2 (2026-12-09; see REVISION HISTORY below)
  * =============================================================================
  * PURPOSE
  *   The card that greets someone after an update: every release they
@@ -18,6 +18,9 @@
  * EDGE CASES
  *   - Long absences: at most MAX_RELEASES are shown; the rest are counted
  *     ("+ 4 earlier updates") so the card never becomes a wall of text.
+ *   v2 (2026-12-09) — calendar-style planner restyle: the heading uses the
+ *       body font (no condensed capitals); colors and the flat card come from
+ *       the retuned theme (index.css v4). No behavior change.
  * =============================================================================
  */
 
@@ -73,7 +76,7 @@ export default function WhatsNewModal({ releases, role, onClose, onOpenChangelog
               <p className="blueprint-tick uppercase">
                 {releases.length === 1 ? 'Updated ' + formatDate(releases[0].date) : `${releases.length} updates since your last visit`}
               </p>
-              <h2 id="whats-new-title" className="[font-family:var(--font-display)] uppercase tracking-wide text-2xl leading-tight">
+              <h2 id="whats-new-title" className="font-medium text-2xl leading-tight">
                 What&apos;s new
               </h2>
             </div>

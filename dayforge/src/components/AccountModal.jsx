@@ -1,7 +1,7 @@
 /**
  * =============================================================================
  * FILE: src/components/AccountModal.jsx
- * VERSION: v3 (previously v1-v2 — see REVISION HISTORY below)
+ * VERSION: v4 (2026-12-09; see REVISION HISTORY below)
  * =============================================================================
  * PURPOSE
  *   Lets the signed-in user change their account email and/or password,
@@ -47,6 +47,9 @@
  *       the app opens to on a phone (a recent note, a new note, the most
  *       recent note, or the day view). Saved on the device right away, no
  *       Save button (lib/quickNote.js).
+ *   v4 (2026-12-09) — calendar-style planner restyle: the heading uses the
+ *       body font (no condensed capitals); colors and the flat card come from
+ *       the retuned theme (index.css v4). No behavior change.
  * =============================================================================
  */
 
@@ -105,7 +108,7 @@ export default function AccountModal({ onClose }) {
     <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-0 sm:p-4" onClick={onClose}>
       <div className="plate rounded-none sm:rounded-lg w-full h-full sm:h-auto sm:max-w-sm sm:max-h-[85vh] overflow-y-auto px-5 pb-5 pt-[max(1.25rem,env(safe-area-inset-top))] rise-in" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between mb-4">
-          <h2 className="[font-family:var(--font-display)] uppercase tracking-wide text-xl">Account</h2>
+          <h2 className="font-medium text-xl">Account</h2>
           <button onClick={onClose} className="text-[var(--color-muted)] hover:text-[var(--color-paper)]">✕</button>
         </div>
 

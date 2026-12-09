@@ -8,31 +8,35 @@
  "paths": {
   "user": {
    "label": "Everyday use",
-   "blurb": "Planning your day, notes, routines and calendar export.",
+   "blurb": "Planning your day and week, notes, routines and Google Calendar.",
    "slides": [
     {
-     "title": "Your day on one screen",
-     "shot": "dashboard",
-     "text": "Everything happens on the dashboard: pick a day, see it hour by hour, and keep tasks without a time to one side.",
+     "title": "Your day, like a calendar",
+     "shot": "planner",
+     "text": "The planner shows your day hour by hour, with tasks that don't have a time yet on the right and the side menu on the left.",
      "points": [
       [
-       3,
-       "Forecast: the next 7 days. Tap a day to plan it."
+       7,
+       "Day or Week."
       ],
       [
-       5,
-       "Timeline: the selected day, 5 AM to 11 PM."
+       4,
+       "Notes, Routines, Export and Calendars."
       ],
       [
-       6,
-       "Tray: tasks that don't have a time yet."
+       9,
+       "Events from Google Calendar, once you connect it."
+      ],
+      [
+       8,
+       "Show or hide Unscheduled."
       ]
      ]
     },
     {
-     "title": "Capture in seconds",
-     "shot": "quickadd",
-     "text": "Type or paste several tasks at once. Each line becomes its own task in the tray.",
+     "title": "Add tasks in seconds",
+     "shot": "add-task",
+     "text": "Type a task and press Enter. Paste a list and each line becomes its own task in Unscheduled.",
      "points": [
       [
        1,
@@ -44,64 +48,72 @@
       ],
       [
        4,
-       "Add to tray."
+       "Pin makes it a reminder that stays in view."
       ]
      ]
     },
     {
      "title": "Give tasks a time",
-     "shot": "tray",
-     "text": "Schedule from the tray. If you move something by mistake, an Undo button appears for a few seconds.",
+     "shot": "unscheduled",
+     "text": "Drag a task onto the calendar at the hour you want, or open it and turn on Date and time. If you move something by mistake, Undo appears for a few seconds.",
      "points": [
       [
-       1,
-       "Tap a task, tick “Give this a date and time block”, then pick the date and time. Easiest on a phone."
+       2,
+       "Click to open it, or drag it onto the calendar."
       ],
       [
-       2,
-       "Or drag the handle onto the hour you want."
+       1,
+       "Mark it done."
       ]
      ]
     },
     {
      "title": "Work through the day",
-     "shot": "timeline",
+     "shot": "grid",
      "text": "Blocks are as tall as the task is long, and overlapping tasks sit side by side.",
      "points": [
       [
        1,
-       "Tick it done."
+       "Mark it done."
       ],
       [
        2,
-       "Tap the name to open its details."
+       "Click to open; drag to another time or day."
       ],
       [
        5,
-       "Drag to another hour, or onto the tray to unschedule it."
+       "Click an empty spot to add a task there."
+      ],
+      [
+       4,
+       "Google Calendar events are read-only here."
       ]
      ]
     },
     {
      "title": "Everything about a task",
      "shot": "task",
-     "text": "Open any task for its details. Changes to an existing task save on their own.",
+     "text": "Click any task to open its card. Changes save on their own.",
      "points": [
       [
-       2,
-       "Record a voice note."
-      ],
-      [
-       3,
-       "Attach any file, with a label."
+       6,
+       "Date and time on or off."
       ],
       [
        7,
-       "Duration and end time keep each other in sync."
+       "Start, end and length keep each other in step."
       ],
       [
-       9,
+       8,
        "Repeat daily, or weekly on the days you pick."
+      ],
+      [
+       11,
+       "Record a voice note."
+      ],
+      [
+       12,
+       "Attach any file, with a label."
       ]
      ]
     },
@@ -112,11 +124,34 @@
      "points": [
       [
        1,
-       "Type a reminder, then tap Pin."
+       "Turn on Pin in Add a task."
       ],
       [
-       3,
-       "Tap it to open it; tick it when it's done."
+       4,
+       "Click it to open it; the circle marks it done."
+      ]
+     ]
+    },
+    {
+     "title": "On your phone",
+     "shot": "phone-planner",
+     "text": "A phone shows one day at a time, with the week across the top and your pinned reminders just below.",
+     "points": [
+      [
+       4,
+       "Tap a day."
+      ],
+      [
+       6,
+       "Press the grip and drag to move a task."
+      ],
+      [
+       7,
+       "New task at the next hour."
+      ],
+      [
+       8,
+       "Unscheduled, Pinned and Add a task."
       ]
      ]
     },
@@ -184,7 +219,7 @@
      "points": [
       [
        5,
-       "More › Convert to task sends it to the tray."
+       "More › Convert to task sends it to Unscheduled."
       ],
       [
        2,
@@ -216,9 +251,32 @@
      ]
     },
     {
-     "title": "Send it to your calendar",
+     "title": "Google Calendar, both ways",
+     "shot": "calendars",
+     "text": "In ⋮ › Calendar connections: paste a Google calendar's secret iCal link to see its events here, and add your private DayForge link in Google Calendar to see your tasks there.",
+     "points": [
+      [
+       5,
+       "Paste the secret iCal link."
+      ],
+      [
+       7,
+       "Add calendar."
+      ],
+      [
+       8,
+       "Your DayForge link, for Google Calendar."
+      ],
+      [
+       11,
+       "Two-way sync is coming."
+      ]
+     ]
+    },
+    {
+     "title": "Or export a file",
      "shot": "export",
-     "text": "Export a day or a week as a file that Google Calendar, Outlook or Apple Calendar can import.",
+     "text": "Export (side menu) saves a day or a week as a one-off file that Google Calendar, Outlook or Apple Calendar can import.",
      "points": [
       [
        1,
@@ -240,15 +298,19 @@
      "text": "The ⋮ button at the end of the top bar.",
      "points": [
       [
-       3,
-       "Refresh app loads the newest version after an update."
+       2,
+       "Calendar connections: Google Calendar in and out."
       ],
       [
        4,
-       "Replay this tour any time."
+       "Refresh app loads the newest version after an update."
       ],
       [
        5,
+       "Replay this tour any time."
+      ],
+      [
+       6,
        "The full guide: every screen and setting."
       ]
      ]
@@ -344,11 +406,11 @@
      "text": "Change the email or password from ⋮ › Account settings. Once your account exists, switch off “Allow new users to sign up” in Supabase › Authentication › Sign In / Providers.",
      "points": [
       [
-       1,
+       2,
        "New email: a confirmation link finishes the change."
       ],
       [
-       2,
+       3,
        "New password: leave blank to keep the current one."
       ]
      ]
@@ -376,7 +438,7 @@
      "diagram": [
       [
        "SQL Editor",
-       "Supabase › the DayForge project"
+       "Supabase › the mkp-tools project"
       ],
       [
        "New query",
@@ -387,7 +449,7 @@
        "“Success. No rows returned”"
       ]
      ],
-     "text": "Some features need a one-time database change, shipped as numbered files in dayforge/supabase/migrations. Run each one once, in order. Note labels need 008_note_labels.sql; admin roles need 009_admin_roles.sql; note titles, Archive and Trash need 010_keep_notes.sql."
+     "text": "Some features need a one-time database change, shipped as numbered files in dayforge/supabase/migrations. Run each one once, in order. Note labels need 008_note_labels.sql; admin roles need 009_admin_roles.sql; note titles, Archive and Trash need 010_keep_notes.sql; calendar connections need 011_calendar_connections.sql plus the two calendar functions (dayforge-ical, dayforge-feed) under Edge Functions."
     },
     {
      "title": "This guide keeps itself current",

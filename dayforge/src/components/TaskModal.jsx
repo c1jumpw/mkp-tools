@@ -1,7 +1,7 @@
 /**
  * =============================================================================
  * FILE: src/components/TaskModal.jsx
- * VERSION: v8 (previously v1-v7 — see REVISION HISTORY below)
+ * VERSION: v9 (previously v1-v8 — see REVISION HISTORY below)
  * =============================================================================
  * PURPOSE
  *   Full create/edit form for a single task: title, notes, voice note, type,
@@ -25,6 +25,8 @@
  *   task         {object|null} Existing task to edit, or null/undefined to
  *                               create a new one.
  *   defaultDate  {string}      'YYYY-MM-DD' to preselect when creating new.
+ *   defaultStart {string|null} 'HH:MM' start for a new task (v9: clicking an
+ *                               empty slot on the calendar); null = 09:00.
  *   onSave       {function}    (fields) -> Promise; called with the full
  *                               field set to insert/update.
  *   onDelete     {function}    (id) -> Promise; only used when editing.
@@ -122,10 +124,18 @@
  *   notch, and only grows the top padding where the OS actually reserves
  *   space there. Same fix applied identically to NotesPanel.jsx,
  *   RoutinesPanel.jsx, AccountModal.jsx, and ExportModal.jsx.
+ *
+ * REVISION HISTORY (v9, 2026-12-09)
+ *   Calendar-style redesign, same calm look as Notes and the planner:
+ *   close (×) and Save/Add task in a top bar, a large "Add title", chips for
+ *   type and Personal/Work, and icon rows (time, repeat, pin, notes, voice,
+ *   files) with switches instead of checkboxes. `defaultStart` opens a new
+ *   task at the clicked time. Delete now asks first. "Send to tray" is
+ *   "Move to Unscheduled". Escape closes (saving first).
  * =============================================================================
  */
 
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { timeToMinutes, minutesToTime } from '../lib/recurrence'
 import { useAuth } from '../context/AuthContext'
 import { useAutosave } from '../hooks/useAutosave'
@@ -133,6 +143,8 @@ import { uploadVoiceNote, deleteVoiceNoteFile, fetchVoiceNoteObjectUrl, fetchVoi
 import { convertToWav } from '../lib/wavEncoder'
 import VoiceNoteRecorder from './VoiceNoteRecorder'
 import FileAttachments from './FileAttachments'
+import Icon from './notes/icons'
+import { ConfirmDialog } from './notes/Dialogs'
 
 const DAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 const MIN_DURATION_MINUTES = 5
@@ -143,7 +155,52 @@ function formatDuration(totalSeconds) {
   return `${m}:${String(s).padStart(2, '0')}`
 }
 
-export default function TaskModal({ task, defaultDate, onSave, onDelete, onClose }) {
+/**
+ * On/off switch (role="switch").
+ * @param {{checked: boolean, onChange: (v: boolean) => void, label: string}} props
+ */
+function Switch({ checked, onChange, label }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      onClick={() => onChange(!checked)}
+      className={'relative w-9 h-5 rounded-full flex-shrink-0 transition-colors ' + (checked ? 'bg-[var(--color-ember)]' : 'bg-[var(--k-border)]')}
+    >
+      <span className={'absolute top-0.5 w-4 h-4 rounded-full bg-white shadow transition-all ' + (checked ? 'left-[18px]' : 'left-0.5')} />
+    </button>
+  )
+}
+
+/** One icon row of the editor. */
+function Row({ icon, children, top = false }) {
+  return (
+    <div className="flex gap-4 py-3">
+      <span className={'text-[var(--k-muted)] w-6 flex-shrink-0 flex justify-center ' + (top ? 'pt-0.5' : 'items-center')}><Icon name={icon} /></span>
+      <div className="flex-1 min-w-0">{children}</div>
+    </div>
+  )
+}
+
+/** Small toggle pill. */
+function Pill({ on, onClick, children }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      onClick={onClick}
+      className={'h-8 px-3 rounded-full text-sm inline-flex items-center gap-1.5 border transition-colors ' + (on ? 'bg-[var(--k-selected)] border-transparent font-medium' : 'border-[var(--k-border)] text-[var(--k-muted)] hover:bg-[var(--k-hover)]')}
+    >
+      {children}
+    </button>
+  )
+}
+
+const FIELD = 'h-9 px-2.5 rounded-md bg-transparent border border-[var(--k-border)] text-sm outline-none focus:border-[var(--k-accent)]'
+
+export default function TaskModal({ task, defaultDate, defaultStart = null, onSave, onDelete, onClose }) {
   const { user } = useAuth()
   const isNew = !task
   const [title, setTitle] = useState(task?.title || '')
@@ -153,14 +210,14 @@ export default function TaskModal({ task, defaultDate, onSave, onDelete, onClose
   const [pinned, setPinned] = useState(task?.pinned || false)
   const [scheduled, setScheduled] = useState(isNew ? !!defaultDate : !!task?.date)
   const [date, setDate] = useState(task?.date || defaultDate || '')
-  const [startTime, setStartTime] = useState(task?.start_time?.slice(0, 5) || '09:00')
+  const [startTime, setStartTime] = useState(task?.start_time?.slice(0, 5) || defaultStart || '09:00')
 
   const initialDuration = task?.duration_minutes || 30
   const [duration, setDuration] = useState(initialDuration)
   const [durHours, setDurHours] = useState(Math.floor(initialDuration / 60))
   const [durMinutes, setDurMinutes] = useState(initialDuration % 60)
   const [endTime, setEndTime] = useState(
-    minutesToTime((timeToMinutes(task?.start_time?.slice(0, 5) || '09:00') + initialDuration) % (24 * 60))
+    minutesToTime((timeToMinutes(task?.start_time?.slice(0, 5) || defaultStart || '09:00') + initialDuration) % (24 * 60))
   )
 
   const [recurrence, setRecurrence] = useState(task?.recurrence || 'none')
@@ -404,297 +461,259 @@ export default function TaskModal({ task, defaultDate, onSave, onDelete, onClose
     }
   }
 
+  // Notes box grows with its text.
+  const notesRef = useRef(null)
+  useLayoutEffect(() => {
+    const el = notesRef.current
+    if (!el) return
+    el.style.height = 'auto'
+    el.style.height = Math.min(el.scrollHeight + 2, 320) + 'px'
+  }, [notes])
+  const [confirmDelete, setConfirmDelete] = useState(false)
+
+  // Escape closes (saving first), wherever the focus is; the delete
+  // confirmation handles its own Escape.
+  const closeRef = useRef(null)
+  closeRef.current = confirmDelete ? null : handleRequestClose
+  useEffect(() => {
+    function onKey(e) {
+      if (e.key === 'Escape' && closeRef.current && !e.defaultPrevented) { e.preventDefault(); closeRef.current() }
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [])
+
+  /** Deletes the task (and its voice note file) after the confirm. */
+  async function handleDelete() {
+    setConfirmDelete(false)
+    if (voiceNotePath) { try { await deleteVoiceNoteFile(voiceNotePath) } catch { /* best-effort */ } }
+    await onDelete(task.id)
+    onClose()
+  }
+
+  const catColor = category === 'work' ? 'var(--cat-work)' : 'var(--cat-personal)'
+
   return (
-    <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-0 sm:p-4" onClick={handleRequestClose}>
+    <div className="fixed inset-0 z-50 bg-[var(--k-scrim)] flex items-stretch sm:items-start justify-center sm:pt-[7vh] sm:px-4 sm:pb-6 overflow-y-auto" onClick={handleRequestClose}>
       <div
-        className="plate rounded-none sm:rounded-lg w-full h-full sm:h-auto sm:max-w-md sm:max-h-[90vh] overflow-y-auto px-5 pb-5 pt-[max(1.25rem,env(safe-area-inset-top))] rise-in"
+        role="dialog"
+        aria-modal="true"
+        aria-label={isNew ? 'New task' : 'Edit task'}
         onClick={(e) => e.stopPropagation()}
-        style={{ '--accent': category === 'work' ? 'var(--color-steel)' : 'var(--color-ember)' }}
+        className="k-pop bg-[var(--k-elevated)] text-[var(--k-text)] w-full sm:max-w-lg sm:rounded-xl shadow-[var(--k-shadow-lg)] flex flex-col sm:max-h-[86vh]"
+        style={{ borderTop: `4px solid ${catColor}` }}
       >
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="[font-family:var(--font-display)] uppercase tracking-wide text-xl">
-            {isNew ? 'New task' : 'Edit task'}
-          </h2>
-          {/* Autosave status — only meaningful for an existing task (see
-              useAutosave's `enabled: !isNew`). Deliberately understated
-              (small, muted) like Google Docs' equivalent indicator — it's
-              a reassurance, not something that should compete for attention. */}
+        <div className="flex items-center gap-1 px-2 h-14 flex-shrink-0" style={{ paddingTop: 'env(safe-area-inset-top)', boxSizing: 'content-box' }}>
+          <button type="button" onClick={handleRequestClose} aria-label="Close" title="Close" className="k-icon-btn"><Icon name="close" /></button>
+          <span className="flex-1 text-xs text-[var(--k-muted)] pl-1" aria-live="polite">
+            {!isNew && autosaveStatus === 'saving' && 'Saving…'}
+            {!isNew && autosaveStatus === 'saved' && 'Saved'}
+            {!isNew && autosaveStatus === 'error' && <span className="text-[var(--k-accent)]">Save failed</span>}
+          </span>
           {!isNew && (
-            <span className="text-[10px] text-[var(--color-muted)] uppercase tracking-wide">
-              {autosaveStatus === 'saving' && 'Saving…'}
-              {autosaveStatus === 'saved' && 'Saved'}
-              {autosaveStatus === 'error' && <span className="text-[var(--color-ember)]">Save failed</span>}
-            </span>
+            <button type="button" onClick={() => setConfirmDelete(true)} aria-label="Delete task" title="Delete task" className="k-icon-btn"><Icon name="trash" /></button>
           )}
-        </div>
-
-        <label className="blueprint-tick uppercase block mb-1">Title</label>
-        <input
-          autoFocus
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          className="w-full bg-[var(--color-ink)] border border-[var(--color-line)] rounded px-3 py-2 text-sm mb-3 focus:border-[var(--color-ember)] outline-none"
-        />
-
-        <label className="blueprint-tick uppercase block mb-1">Notes</label>
-        <textarea
-          value={notes}
-          onChange={(e) => setNotes(e.target.value)}
-          rows={2}
-          className="w-full bg-[var(--color-ink)] border border-[var(--color-line)] rounded px-3 py-2 text-sm mb-3 resize-none focus:border-[var(--color-ember)] outline-none"
-        />
-
-        {/* Voice note — see file header VOICE NOTES section for the isNew
-            restriction and the immediate-save-on-record/delete rationale. */}
-        <label className="blueprint-tick uppercase block mb-1">Voice note</label>
-        {isNew ? (
-          <p className="text-xs text-[var(--color-muted)] mb-3">Save the task first, then reopen it to add a voice note.</p>
-        ) : (
-          <div className="mb-3">
-            {voiceNoteError && <p className="text-xs text-[var(--color-ember)] mb-2">{voiceNoteError}</p>}
-
-            {voiceNotePath ? (
-              <div className="border border-[var(--color-line)] rounded-md p-3 space-y-2">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-sm font-medium">Voice note — {formatDuration(voiceNoteDuration)}</span>
-                  <button
-                    type="button"
-                    onClick={handleDeleteVoiceNote}
-                    disabled={voiceNoteBusy}
-                    className="ml-auto text-xs text-[var(--color-muted)] hover:text-[var(--color-ember)] disabled:opacity-40 transition"
-                  >
-                    Delete
-                  </button>
-                </div>
-                {playbackUrl ? (
-                  <audio controls src={playbackUrl} className="w-full h-8" />
-                ) : (
-                  <button
-                    type="button"
-                    onClick={handlePlayVoiceNote}
-                    disabled={playbackLoading}
-                    className="text-sm border border-[var(--color-line)] rounded px-3 py-1 hover:border-[var(--color-steel)] disabled:opacity-40 transition"
-                  >
-                    {playbackLoading ? 'Loading…' : '▶ Play'}
-                  </button>
-                )}
-                {/* Download is always offered, independent of whether Play
-                    has been used — the audio file should always be
-                    gettable-out, not just playable in-app. */}
-                <div className="flex items-center gap-3">
-                  <button
-                    type="button"
-                    onClick={handleDownloadVoiceNote}
-                    disabled={playbackLoading}
-                    className="text-xs text-[var(--color-steel)] hover:brightness-110 disabled:opacity-40"
-                  >
-                    {playbackLoading ? 'Converting…' : 'Download audio (.wav)'}
-                  </button>
-                  {voiceNoteTranscript && (
-                    <button
-                      type="button"
-                      onClick={copyExistingTranscript}
-                      className="text-xs text-[var(--color-steel)] hover:brightness-110"
-                    >
-                      {copyStatus === 'copied' ? 'Copied!' : 'Copy transcript'}
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => setTranscriptExpanded((v) => !v)}
-                    className="text-xs text-[var(--color-muted)] hover:text-[var(--color-paper)]"
-                  >
-                    {transcriptExpanded ? 'Hide transcript ▴' : 'Show transcript ▾'}
-                  </button>
-                </div>
-                {/* Collapsed by default — a saved transcript stays out of
-                    the way each time the task is reopened, rather than
-                    permanently taking up space; Copy above covers the
-                    common "get it out and paste elsewhere" case without
-                    needing to expand this at all. */}
-                {transcriptExpanded && (
-                  <div>
-                    <textarea
-                      value={voiceNoteTranscript}
-                      onChange={(e) => setVoiceNoteTranscript(e.target.value)}
-                      rows={2}
-                      placeholder="Transcript"
-                      className="w-full bg-[var(--color-ink)] border border-[var(--color-line)] rounded px-2 py-1.5 text-sm resize-none focus:border-[var(--color-ember)] outline-none"
-                    />
-                    <p className="text-[10px] text-[var(--color-muted)] mt-1">
-                      Edits here save with the main "Save changes" button below.
-                    </p>
-                  </div>
-                )}
-                <VoiceNoteRecorder onRecorded={handleVoiceRecorded} disabled={voiceNoteBusy} />
-              </div>
-            ) : (
-              <VoiceNoteRecorder onRecorded={handleVoiceRecorded} disabled={voiceNoteBusy} />
-            )}
-          </div>
-        )}
-
-        {/* Attachments — see FileAttachments.jsx (shared with NotesPanel). Same
-            isNew restriction as voice notes, for the same reason: image
-            storage paths are built from the task's id, which a brand-new
-            task doesn't have until it's saved once. */}
-        <label className="blueprint-tick uppercase block mb-1">Attachments</label>
-        {isNew ? (
-          <p className="text-xs text-[var(--color-muted)] mb-3">Save the task first, then reopen it to add attachments.</p>
-        ) : (
-          <div className="mb-3">
-            <FileAttachments kind="task" entryId={task.id} />
-          </div>
-        )}
-
-        <div className="flex gap-4 mb-3">
-          <div className="flex-1">
-            <label className="blueprint-tick uppercase block mb-1">Type</label>
-            <select value={type} onChange={(e) => setType(e.target.value)} className="w-full bg-[var(--color-ink)] border border-[var(--color-line)] rounded px-2 py-1.5 text-sm">
-              <option value="todo">To-do</option>
-              <option value="reminder">Reminder</option>
-              <option value="event">Event</option>
-            </select>
-          </div>
-          <div className="flex-1">
-            <label className="blueprint-tick uppercase block mb-1">Category</label>
-            <select value={category} onChange={(e) => setCategory(e.target.value)} className="w-full bg-[var(--color-ink)] border border-[var(--color-line)] rounded px-2 py-1.5 text-sm">
-              <option value="personal">Personal</option>
-              <option value="work">Work</option>
-            </select>
-          </div>
-        </div>
-
-        <label className="flex items-center gap-2 mb-3 text-sm">
-          <input type="checkbox" checked={pinned} onChange={(e) => setPinned(e.target.checked)} />
-          Pin as a general reminder (always visible, no time slot)
-        </label>
-
-        <label className="flex items-center gap-2 mb-3 text-sm">
-          <input type="checkbox" checked={scheduled} onChange={(e) => setScheduled(e.target.checked)} />
-          Give this a date and time block
-        </label>
-
-        {scheduled && (
-          <div className="space-y-3 border-t border-[var(--color-line)] pt-3 mb-3">
-            <div className="flex gap-4">
-              <div className="flex-1">
-                <label className="blueprint-tick uppercase block mb-1">Date</label>
-                <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="w-full bg-[var(--color-ink)] border border-[var(--color-line)] rounded px-2 py-1.5 text-sm" />
-              </div>
-              <div className="flex-1">
-                <label className="blueprint-tick uppercase block mb-1">Start time</label>
-                <input
-                  type="time"
-                  value={startTime}
-                  onChange={(e) => handleStartTimeChange(e.target.value)}
-                  className="w-full bg-[var(--color-ink)] border border-[var(--color-line)] rounded px-2 py-1.5 text-sm"
-                />
-              </div>
-            </div>
-
-            <div className="flex gap-4">
-              <div className="flex-1">
-                <label className="blueprint-tick uppercase block mb-1">Duration</label>
-                <div className="flex gap-1.5 items-center">
-                  <input
-                    type="number"
-                    min={0}
-                    max={23}
-                    value={durHours}
-                    onChange={(e) => handleDurationPartsChange(Math.max(0, Number(e.target.value) || 0), durMinutes)}
-                    className="w-16 bg-[var(--color-ink)] border border-[var(--color-line)] rounded px-2 py-1.5 text-sm"
-                    aria-label="Duration hours"
-                  />
-                  <span className="text-xs text-[var(--color-muted)]">h</span>
-                  <input
-                    type="number"
-                    min={0}
-                    max={59}
-                    step={5}
-                    value={durMinutes}
-                    onChange={(e) => handleDurationPartsChange(durHours, Math.max(0, Math.min(59, Number(e.target.value) || 0)))}
-                    className="w-16 bg-[var(--color-ink)] border border-[var(--color-line)] rounded px-2 py-1.5 text-sm"
-                    aria-label="Duration minutes"
-                  />
-                  <span className="text-xs text-[var(--color-muted)]">m</span>
-                </div>
-              </div>
-              <div className="flex-1">
-                <label className="blueprint-tick uppercase block mb-1">End time</label>
-                <input
-                  type="time"
-                  value={endTime}
-                  onChange={(e) => handleEndTimeChange(e.target.value)}
-                  className="w-full bg-[var(--color-ink)] border border-[var(--color-line)] rounded px-2 py-1.5 text-sm"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="blueprint-tick uppercase block mb-1">Repeats</label>
-              <select value={recurrence} onChange={(e) => setRecurrence(e.target.value)} className="w-full bg-[var(--color-ink)] border border-[var(--color-line)] rounded px-2 py-1.5 text-sm mb-2">
-                <option value="none">Doesn't repeat</option>
-                <option value="daily">Daily</option>
-                <option value="weekly">Weekly on selected days</option>
-              </select>
-              {recurrence === 'weekly' && (
-                <div className="flex gap-1">
-                  {DAY_LABELS.map((d, i) => (
-                    <button
-                      key={d}
-                      type="button"
-                      onClick={() => toggleDay(i)}
-                      className={
-                        'w-9 h-9 text-xs rounded border ' +
-                        (recurDays.includes(i)
-                          ? 'bg-[var(--color-steel)] border-[var(--color-steel)] text-[var(--color-ink)] font-semibold'
-                          : 'border-[var(--color-line)] text-[var(--color-muted)]')
-                      }
-                    >
-                      {d[0]}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-        )}
-
-        <div className="flex items-center gap-2 mt-5 flex-wrap">
-          {!isNew && (
-            <button
-              onClick={async () => {
-                if (voiceNotePath) { try { await deleteVoiceNoteFile(voiceNotePath) } catch { /* best-effort */ } }
-                await onDelete(task.id)
-                onClose()
-              }}
-              className="text-sm text-[var(--color-ember)] hover:brightness-110 mr-auto"
-            >
-              Delete
-            </button>
-          )}
-          {!isNew && task?.date && (
-            <button
-              onClick={handleSendToTray}
-              disabled={busy}
-              className="text-sm text-[var(--color-steel)] hover:brightness-110 disabled:opacity-40"
-            >
-              Send to tray
-            </button>
-          )}
-          <button onClick={handleRequestClose} className="text-sm text-[var(--color-muted)] hover:text-[var(--color-paper)] px-3 py-1.5">
-            Cancel
-          </button>
           <button
+            type="button"
             onClick={handleSave}
             disabled={busy || !title.trim()}
-            className="bg-[var(--color-ember)] disabled:opacity-40 text-[var(--color-ink)] text-sm font-semibold rounded px-4 py-1.5 hover:brightness-110 transition"
+            className="h-9 px-5 ml-1 rounded-full text-sm font-medium bg-[var(--color-ember)] text-white disabled:opacity-40"
           >
-            {isNew ? 'Add task' : 'Save changes'}
+            {isNew ? 'Add task' : 'Save'}
           </button>
         </div>
+
+        <div className="overflow-y-auto px-4 sm:px-6 pb-6">
+          <input
+            type="text"
+            autoFocus={isNew}
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter' && isNew) handleSave() }}
+            placeholder="Add title"
+            aria-label="Title"
+            className="w-full bg-transparent text-[22px] leading-8 py-2 border-b-2 border-[var(--k-border)] focus:border-[var(--color-ember)] outline-none"
+          />
+
+          <div className="flex flex-wrap gap-1.5 mt-4" role="group" aria-label="Type">
+            {[['todo', 'To-do'], ['reminder', 'Reminder'], ['event', 'Event']].map(([k, l]) => (
+              <Pill key={k} on={type === k} onClick={() => setType(k)}>{l}</Pill>
+            ))}
+            <span className="w-px h-6 bg-[var(--k-border)] mx-1 self-center" aria-hidden="true" />
+            {[['personal', 'Personal'], ['work', 'Work']].map(([k, l]) => (
+              <Pill key={k} on={category === k} onClick={() => setCategory(k)}>
+                <span className="w-2 h-2 rounded-full" style={{ background: k === 'work' ? 'var(--cat-work)' : 'var(--cat-personal)' }} /> {l}
+              </Pill>
+            ))}
+          </div>
+
+          <div className="mt-2 divide-y divide-[var(--k-border)]">
+            <Row icon="clock" top>
+              <div className="flex items-center gap-3">
+                <span className="flex-1 text-sm">Date and time</span>
+                <Switch checked={scheduled} onChange={setScheduled} label="Give this a date and time block" />
+              </div>
+              {scheduled && (
+                <div className="mt-3 space-y-2.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <input type="date" value={date} onChange={(e) => setDate(e.target.value)} aria-label="Date" className={FIELD} />
+                    <input type="time" value={startTime} onChange={(e) => handleStartTimeChange(e.target.value)} aria-label="Start time" className={FIELD} />
+                    <span className="text-sm text-[var(--k-muted)]">to</span>
+                    <input type="time" value={endTime} onChange={(e) => handleEndTimeChange(e.target.value)} aria-label="End time" className={FIELD} />
+                  </div>
+                  <div className="flex items-center gap-1.5 text-sm text-[var(--k-muted)]">
+                    <span className="mr-1">Length</span>
+                    <input
+                      type="number"
+                      min={0}
+                      max={23}
+                      value={durHours}
+                      onChange={(e) => handleDurationPartsChange(Math.max(0, Number(e.target.value) || 0), durMinutes)}
+                      className={FIELD + ' w-16'}
+                      aria-label="Duration hours"
+                    />
+                    <span>h</span>
+                    <input
+                      type="number"
+                      min={0}
+                      max={59}
+                      step={5}
+                      value={durMinutes}
+                      onChange={(e) => handleDurationPartsChange(durHours, Math.max(0, Math.min(59, Number(e.target.value) || 0)))}
+                      className={FIELD + ' w-16'}
+                      aria-label="Duration minutes"
+                    />
+                    <span>m</span>
+                  </div>
+                </div>
+              )}
+            </Row>
+
+            {scheduled && (
+              <Row icon="repeat" top>
+                <select value={recurrence} onChange={(e) => setRecurrence(e.target.value)} aria-label="Repeats" className={FIELD + ' bg-[var(--k-elevated)]'}>
+                  <option value="none">Doesn't repeat</option>
+                  <option value="daily">Every day</option>
+                  <option value="weekly">Weekly on…</option>
+                </select>
+                {recurrence === 'weekly' && (
+                  <div className="flex gap-1 mt-2.5" role="group" aria-label="Days of the week">
+                    {DAY_LABELS.map((d, i) => (
+                      <button
+                        key={d}
+                        type="button"
+                        onClick={() => toggleDay(i)}
+                        aria-pressed={recurDays.includes(i)}
+                        aria-label={d}
+                        className={
+                          'w-9 h-9 text-xs rounded-full border ' +
+                          (recurDays.includes(i) ? 'bg-[var(--color-ember)] border-transparent text-white font-semibold' : 'border-[var(--k-border)] text-[var(--k-muted)]')
+                        }
+                      >
+                        {d[0]}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </Row>
+            )}
+
+            <Row icon="pin">
+              <div className="flex items-center gap-3">
+                <span className="flex-1 text-sm">Pin as a reminder<span className="block text-xs text-[var(--k-muted)]">Always in view, no time slot</span></span>
+                <Switch checked={pinned} onChange={setPinned} label="Pin as a general reminder" />
+              </div>
+            </Row>
+
+            <Row icon="text" top>
+              <textarea
+                ref={notesRef}
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                rows={2}
+                placeholder="Add notes"
+                aria-label="Notes"
+                className="w-full bg-transparent text-sm leading-6 resize-none outline-none"
+              />
+            </Row>
+
+            {/* Voice note — see file header VOICE NOTES section for the isNew
+                restriction and the immediate-save-on-record/delete rationale. */}
+            <Row icon="mic" top>
+              {isNew ? (
+                <p className="text-sm text-[var(--k-muted)]">Voice note: add the task first, then open it again to record one.</p>
+              ) : (
+                <div>
+                  {voiceNoteError && <p className="text-xs text-[var(--k-accent)] mb-2">{voiceNoteError}</p>}
+                  {voiceNotePath ? (
+                    <div className="space-y-2">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="text-sm font-medium">Voice note · {formatDuration(voiceNoteDuration)}</span>
+                        <button type="button" onClick={handleDeleteVoiceNote} disabled={voiceNoteBusy} className="ml-auto text-xs text-[var(--k-muted)] hover:text-[var(--k-text)] disabled:opacity-40">
+                          Delete
+                        </button>
+                      </div>
+                      {playbackUrl ? (
+                        <audio controls src={playbackUrl} className="w-full h-8" />
+                      ) : (
+                        <button type="button" onClick={handlePlayVoiceNote} disabled={playbackLoading} className="h-8 px-3 rounded-full border border-[var(--k-border)] text-sm hover:bg-[var(--k-hover)] disabled:opacity-40">
+                          {playbackLoading ? 'Loading…' : '▶ Play'}
+                        </button>
+                      )}
+                      <div className="flex items-center gap-3 flex-wrap">
+                        <button type="button" onClick={handleDownloadVoiceNote} disabled={playbackLoading} className="text-xs text-[var(--cat-work)] disabled:opacity-40">
+                          {playbackLoading ? 'Converting…' : 'Download audio (.wav)'}
+                        </button>
+                        {voiceNoteTranscript && (
+                          <button type="button" onClick={copyExistingTranscript} className="text-xs text-[var(--cat-work)]">
+                            {copyStatus === 'copied' ? 'Copied!' : 'Copy transcript'}
+                          </button>
+                        )}
+                        <button type="button" onClick={() => setTranscriptExpanded((v) => !v)} className="text-xs text-[var(--k-muted)] hover:text-[var(--k-text)]">
+                          {transcriptExpanded ? 'Hide transcript ▴' : 'Show transcript ▾'}
+                        </button>
+                      </div>
+                      {transcriptExpanded && (
+                        <div>
+                          <textarea
+                            value={voiceNoteTranscript}
+                            onChange={(e) => setVoiceNoteTranscript(e.target.value)}
+                            rows={2}
+                            placeholder="Transcript"
+                            className="w-full bg-transparent border border-[var(--k-border)] rounded-md px-2 py-1.5 text-sm resize-none outline-none"
+                          />
+                          <p className="text-[10px] text-[var(--k-muted)] mt-1">Edits here save like the rest of the task.</p>
+                        </div>
+                      )}
+                      <VoiceNoteRecorder onRecorded={handleVoiceRecorded} disabled={voiceNoteBusy} />
+                    </div>
+                  ) : (
+                    <VoiceNoteRecorder onRecorded={handleVoiceRecorded} disabled={voiceNoteBusy} />
+                  )}
+                </div>
+              )}
+            </Row>
+
+            {/* Attachments — FileAttachments.jsx (shared with Notes); needs a saved task. */}
+            <Row icon="attach" top>
+              {isNew ? (
+                <p className="text-sm text-[var(--k-muted)]">Files: add the task first, then open it again to attach them.</p>
+              ) : (
+                <FileAttachments kind="task" entryId={task.id} />
+              )}
+            </Row>
+          </div>
+
+          {!isNew && task?.date && (
+            <button type="button" onClick={handleSendToTray} disabled={busy} className="mt-2 h-9 px-4 rounded-full border border-[var(--k-border)] text-sm hover:bg-[var(--k-hover)] disabled:opacity-40 inline-flex items-center gap-2">
+              <Icon name="inbox" size={16} /> Move to Unscheduled
+            </button>
+          )}
+        </div>
       </div>
+      {confirmDelete && (
+        <ConfirmDialog message={`Delete "${title.trim() || task.title}"? This can't be undone.`} confirmLabel="Delete" onCancel={() => setConfirmDelete(false)} onConfirm={handleDelete} />
+      )}
     </div>
   )
 }
