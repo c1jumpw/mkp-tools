@@ -3,6 +3,79 @@
  "generated": "2026-12-09",
  "releases": [
   {
+   "id": "3d987b1966",
+   "date": "2026-12-09",
+   "title": "A calendar-style planner",
+   "audience": "everyone",
+   "items": [
+    {
+     "text": "The planner looks and works like a calendar: your day hour by hour, or a whole week side by side. Switch with Day and Week at the top; each device remembers your choice.",
+     "audience": "everyone",
+     "kind": "new"
+    },
+    {
+     "text": "A side menu on the left with New task, a month to jump to any date, and Planner, Notes, Routines, Export and Calendars.",
+     "audience": "everyone",
+     "kind": "new"
+    },
+    {
+     "text": "Click an empty spot on the calendar to add a task that starts right there.",
+     "audience": "everyone",
+     "kind": "new"
+    },
+    {
+     "text": "Drag tasks between hours and days, onto the \"all day\" row for a date without a time, or onto Unscheduled to take the time away. Undo appears after every move.",
+     "audience": "everyone",
+     "kind": "new"
+    },
+    {
+     "text": "See your Google Calendar events on the planner. Paste a calendar's secret iCal link in ⋮ › Calendar connections; events update every 15 minutes.",
+     "audience": "everyone",
+     "kind": "new"
+    },
+    {
+     "text": "See your DayForge tasks in Google Calendar, from a private link you add there once.",
+     "audience": "everyone",
+     "kind": "new"
+    },
+    {
+     "text": "Add a task, Pinned and Unscheduled now sit together in one panel on the right, which you can hide.",
+     "audience": "everyone",
+     "kind": "improved"
+    },
+    {
+     "text": "On a phone: the week across the top, pinned reminders just below, a + button for a new task, and Day, Unscheduled and Notes along the bottom. Press a task's grip to drag it; scrolling never moves it.",
+     "audience": "everyone",
+     "kind": "improved"
+    },
+    {
+     "text": "A task opens as a cleaner card, with Date and time, Repeats and Pin as simple switches.",
+     "audience": "everyone",
+     "kind": "improved"
+    },
+    {
+     "text": "Calmer colors and type across the app, to match the Notes screen.",
+     "audience": "everyone",
+     "kind": "improved"
+    },
+    {
+     "text": "The Forecast strip; the month and the week strip take its place.",
+     "audience": "everyone",
+     "kind": "removed"
+    },
+    {
+     "text": "Database update 011_calendar_connections.sql adds calendar connections and the private DayForge link (safe to run more than once).",
+     "audience": "admins",
+     "kind": "changed"
+    },
+    {
+     "text": "Two Supabase Edge Functions come with it: dayforge-ical (fetches a connected calendar, signed-in only) and dayforge-feed (serves the private DayForge link to Google). Neither uses the service_role key.",
+     "audience": "admins",
+     "kind": "changed"
+    }
+   ]
+  },
+  {
    "id": "95dc00a001",
    "date": "2026-12-09",
    "title": "Notes get a new look",
@@ -701,6 +774,11 @@
   }
  ],
  "commits": [
+  {
+   "date": "2026-12-09",
+   "sha": "ca91ea6",
+   "subject": "DayForge: calendar-style planner and Google Calendar connections"
+  },
   {
    "date": "2026-12-09",
    "sha": "4d10b12",
