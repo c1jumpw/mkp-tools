@@ -1,7 +1,7 @@
 /**
  * =============================================================================
  * FILE: src/App.jsx
- * VERSION: v2 (previously v1 — see REVISION HISTORY below)
+ * VERSION: v3 (previously v1-v2 — see REVISION HISTORY below)
  * =============================================================================
  * PURPOSE
  *   App root: mounts the two global providers (auth session, theme) and
@@ -13,6 +13,8 @@
  *   v2 (this version) — wrapped everything in ThemeProvider so useTheme() is
  *       available anywhere in the tree, including on the Login screen (not
  *       just post-login), per the light/dark toggle feature request.
+ *   v3 (2026-12-09) — MoveGate between sign-in and the Dashboard: brings a
+ *       person's data over from the old database once (components/MoveGate.jsx).
  * =============================================================================
  */
 
@@ -20,6 +22,7 @@ import { AuthProvider, useAuth } from './context/AuthContext'
 import { ThemeProvider } from './context/ThemeContext'
 import Login from './components/Login'
 import Dashboard from './components/Dashboard'
+import MoveGate from './components/MoveGate'
 
 // Reads the auth session and renders Login or Dashboard accordingly.
 // Split out from App() so it can call useAuth() (which needs to be INSIDE
@@ -35,7 +38,8 @@ function Gate() {
       </div>
     )
   }
-  return session ? <Dashboard /> : <Login />
+  // key: a different account signing in gets a fresh move check.
+  return session ? <MoveGate key={session.user.id}><Dashboard /></MoveGate> : <Login />
 }
 
 export default function App() {

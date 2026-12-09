@@ -1,7 +1,7 @@
 /**
  * =============================================================================
  * FILE: src/components/AccountModal.jsx
- * VERSION: v2 (previously v1 — see REVISION HISTORY below)
+ * VERSION: v3 (previously v1-v2 — see REVISION HISTORY below)
  * =============================================================================
  * PURPOSE
  *   Lets the signed-in user change their account email and/or password,
@@ -43,10 +43,15 @@
  *       clipped under the phone's status bar/notch on some devices (see
  *       TaskModal.jsx v8's matching fix for the full explanation); no
  *       functional change otherwise.
+ *   v3 (2026-12-09) — "When I open DayForge on this phone": chooses what
+ *       the app opens to on a phone (a recent note, a new note, the most
+ *       recent note, or the day view). Saved on the device right away, no
+ *       Save button (lib/quickNote.js).
  * =============================================================================
  */
 
 import { useState } from 'react'
+import { QUICK_NOTE_MODES, getQuickNoteMode, setQuickNoteMode } from '../lib/quickNote'
 import { supabase } from '../lib/supabaseClient'
 import { useAuth } from '../context/AuthContext'
 
@@ -93,6 +98,8 @@ export default function AccountModal({ onClose }) {
   }
 
   const canSave = (email.trim() || password) && !busy
+  // What the app opens to on a phone (v3). Per device; saved on change.
+  const [quickMode, setQuickMode] = useState(getQuickNoteMode)
 
   return (
     <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-0 sm:p-4" onClick={onClose}>
@@ -105,6 +112,21 @@ export default function AccountModal({ onClose }) {
         <p className="text-xs text-[var(--color-muted)] mb-4">
           Signed in as <span className="text-[var(--color-paper)]">{user?.email}</span>
         </p>
+
+        <div className="mb-5 pb-5 border-b border-[var(--color-line)]">
+          <label htmlFor="quick-note-mode" className="blueprint-tick uppercase block mb-1">When I open DayForge on this phone</label>
+          <select
+            id="quick-note-mode"
+            value={quickMode}
+            onChange={(e) => { setQuickMode(e.target.value); setQuickNoteMode(e.target.value) }}
+            className="w-full bg-[var(--color-ink)] border border-[var(--color-line)] rounded px-3 py-2 text-base sm:text-sm focus:border-[var(--color-ember)] outline-none"
+          >
+            {QUICK_NOTE_MODES.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
+          </select>
+          <p className="text-xs text-[var(--color-muted)] mt-1.5">
+            {QUICK_NOTE_MODES.find((m) => m.id === quickMode)?.hint} Phones only; saved on this device.
+          </p>
+        </div>
 
         <form onSubmit={handleSave} className="space-y-3">
           <div>

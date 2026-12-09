@@ -20,6 +20,16 @@ Put a new release at the top, below this section:
 - Keep the date and title of a published release unchanged: they identify it, and changing them shows it again as new.
 - The build checks this file and fails on a typo in a tag or kind.
 
+## 2026-12-09 · Straight to a note, safer saving, new database
+- New: On a phone, DayForge opens straight to a note so you can start typing: the note you edited in the last 15 minutes, or a new one. It does the same when you come back after more than a minute away.
+- New: ⋮ › Account settings › "When I open DayForge on this phone" changes this or turns it off.
+- Improved: Notes save the moment you leave the app, not only after a pause in typing.
+- Improved: If a note can't save (no connection), your text is kept on the device and saved when you're back online.
+- Fixed: Opening a note without changing it no longer updates its "Edited" time.
+- Changed: DayForge has moved to a new database. Sign in once more with your usual email and password and your tasks, notes and files come with you.
+- [Admins] Changed: The database is now the dayforge section of the shared mkp-tools Supabase project (c3jumpw). Migrations 002 to 009 are already applied there; the old project is untouched and can be kept as a backup.
+- [Admins] Changed: Admins are added by hand in the new database the first time (supabase/schema.sql, "First admin").
+
 ## 2026-11-20 · Change log, admin roles and What's new
 - New: After an update, a What's new card shows what changed, once per account on any device. You only see the changes that apply to you.
 - [Admins] New: ⋮ › Admin › Change log lists every update from launch to today. Switch between newest and oldest first, filter by who it's for or what kind of change it is, search, and download the whole history as CSV or JSON.

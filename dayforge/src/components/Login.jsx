@@ -1,5 +1,46 @@
+/**
+ * =============================================================================
+ * FILE: src/components/Login.jsx
+ * VERSION: v2 (2026-12-09)
+ * =============================================================================
+ * PURPOSE
+ *   Sign in / create account screen.
+ *
+ * THE MOVE TO THE NEW DATABASE (v2)
+ *   DayForge's accounts now live in a different Supabase project than
+ *   before, so a returning person has no account there yet. Sign in
+ *   handles that without them needing to know:
+ *     1. Try the new project. Works -> done. (Also signs in to the OLD
+ *        project in the background with the same details, if this device
+ *        isn't already, so MoveGate can bring their data over.)
+ *     2. New project says wrong details -> try the OLD project with the
+ *        same email + password. If that works they're a returning person:
+ *        create their account in the new project with the same details
+ *        (so their password doesn't change), and MoveGate moves the data.
+ *     3. Neither works -> the usual "wrong email or password" message.
+ *
+ * EDGE CASES
+ *   - If the new project requires confirming the email, step 2 can't sign
+ *     them in right away: they're told to check their inbox, then sign in.
+ *   - The old project being unreachable never blocks signing in.
+ *
+ * REVISION HISTORY
+ *   v1  Sign in / sign up against one project.
+ *   v2  2026-12-09  Returning people are carried over to the new project.
+ * =============================================================================
+ */
 import { useState } from 'react'
-import { supabase } from '../lib/supabaseClient'
+import { supabase, getLegacySupabase, hasLegacySessionStored } from '../lib/supabaseClient'
+
+/** Signs in to the OLD project; resolves true on success, false otherwise (never throws). */
+async function legacySignIn(email, password) {
+  try {
+    const { data, error } = await getLegacySupabase().auth.signInWithPassword({ email, password })
+    return !error && !!data?.session
+  } catch {
+    return false
+  }
+}
 
 export default function Login() {
   const [mode, setMode] = useState('signin') // 'signin' | 'signup'
@@ -16,8 +57,28 @@ export default function Login() {
     setBusy(true)
     try {
       if (mode === 'signin') {
+        // The old sign-in must exist BEFORE the new session appears, because
+        // the new session immediately mounts MoveGate, which looks for it.
+        if (!hasLegacySessionStored()) await legacySignIn(email, password)
         const { error } = await supabase.auth.signInWithPassword({ email, password })
-        if (error) throw error
+        if (error) {
+          // Not in the new database (or a different password there). Only
+          // carry them over if THESE details are right for the old one — a
+          // typo must never become their new password.
+          if (!(await legacySignIn(email, password))) throw error
+          const { data: created, error: signUpErr } = await supabase.auth.signUp({
+            email, password, options: { emailRedirectTo: window.location.origin },
+          })
+          if (signUpErr) {
+            if (/already registered/i.test(signUpErr.message || '')) {
+              throw new Error('This email already has an account in DayForge’s new home (it’s shared with your other MKC tools, like PingPath). Sign in with that password and your DayForge data will follow.')
+            }
+            throw signUpErr
+          }
+          if (!created.session) {
+            setInfo('DayForge has moved to a new home. If this is your first time there, we sent a confirmation link to your email: open it, then sign in here. If you already use this email for another MKC tool (like PingPath), sign in with that password instead. Either way your data follows.')
+          }
+        }
       } else {
         const { error } = await supabase.auth.signUp({ email, password })
         if (error) throw error
@@ -41,6 +102,11 @@ export default function Login() {
           <span className="[font-family:var(--font-display)] text-2xl tracking-wide uppercase">DayForge</span>
         </div>
 
+        {mode === 'signin' && hasLegacySessionStored() && (
+          <p className="text-sm text-[var(--color-muted)] mb-3 text-center">
+            DayForge has a new home. Sign in once more with your usual email and password, and everything comes with you.
+          </p>
+        )}
         <form onSubmit={handleSubmit} className="plate rounded-lg p-6 space-y-4">
           <div>
             <label className="blueprint-tick uppercase block mb-1">Email</label>

@@ -1,7 +1,7 @@
 """
 =============================================================================
 FILE: guides/dayforge/shots.py
-VERSION: v2 (2026-11-20)
+VERSION: v3 (2026-12-09)
 =============================================================================
 PURPOSE
   Captures every DayForge figure used by the guide and the getting-started
@@ -30,6 +30,10 @@ REVISION HISTORY
   v2  2026-11-20  Roles: open_page(role=...) answers is_admin / list_admins;
                   new captures whats-new, admin-log, admin-admins; the menu
                   shows Admin (6 markers).
+  v3  2026-12-09  New database (mkp-tools project): REF updated. New capture
+                  quick-note (phone with touch, opens straight to a new
+                  note); Account settings gains the "When I open DayForge"
+                  marker. open_page(touch=, extra_init=).
 =============================================================================
 """
 import datetime as dt
@@ -54,7 +58,7 @@ ADMINS = [{'user_id': '00000000-0000-0000-0000-000000000001', 'email': 'you@exam
           {'user_id': '00000000-0000-0000-0000-000000000002', 'email': 'sam@example.com', 'created_at': '2026-11-20T12:00:00Z'}]
 
 APP = os.environ.get('DAYFORGE_URL', 'http://localhost:5180/')
-REF = 'lmrbqkhefzbsnfxlszbs'  # DayForge's Supabase project ref (public; used in the auth storage key)
+REF = 'gnhrdsndmjswkmcmoamr'  # DayForge's Supabase project ref (public; used in the auth storage key)
 BASE = f'https://{REF}.supabase.co'
 TZ = 'America/New_York'
 today = dt.datetime.now(ZoneInfo(TZ)).date()
@@ -163,13 +167,15 @@ def handle(route, role='admin'):
     return route.fulfill(status=200, content_type='application/json', body='{}')
 
 
-def open_page(browser, w, h, scale, signed_in=True, theme='dark', tour_seen=True, role='admin', seen_release=None):
+def open_page(browser, w, h, scale, signed_in=True, theme='dark', tour_seen=True, role='admin', seen_release=None, touch=False, extra_init=''):
     """New context + page on the app. tour_seen=True keeps the getting-started
     tour and What's new from opening over the screens being captured.
     seen_release: a release id stored on the example account as "seen up to
-    here", so What's new opens with everything newer (implies tour_seen=False)."""
+    here", so What's new opens with everything newer (implies tour_seen=False).
+    touch=True makes the page a touch device (a phone, for quick note on open).
+    extra_init: more JavaScript to run before the app loads."""
     ctx = browser.new_context(viewport={'width': w, 'height': h}, device_scale_factor=scale, timezone_id=TZ,
-                              color_scheme='dark' if theme == 'dark' else 'light')
+                              color_scheme='dark' if theme == 'dark' else 'light', has_touch=touch)
     session = json.loads(json.dumps(SESSION))
     if seen_release:
         tour_seen = False
@@ -181,7 +187,7 @@ def open_page(browser, w, h, scale, signed_in=True, theme='dark', tour_seen=True
         init += f"localStorage.setItem('sb-{REF}-auth-token', {json.dumps(json.dumps(session))});"
     else:
         init += f"localStorage.removeItem('sb-{REF}-auth-token');"
-    ctx.add_init_script(init)
+    ctx.add_init_script(init + extra_init)
     ctx.route(f'{BASE}/**', lambda r: handle(r, role))
     ctx.route('**/guide/changelog.json', lambda r: r.fulfill(status=200, content_type='application/json', body=CHANGELOG_JSON))
     fonts(ctx)
@@ -282,9 +288,23 @@ def run(out):
         pg.get_by_role('button', name='Account settings').click()
         acc = plate_of(pg, 'Account')
         capture(pg, out, 'account', acc, [
-            (1, acc.get_by_text('New email (optional)'), 'left'),
-            (2, acc.get_by_text('New password (optional)'), 'left'),
-            (3, acc.get_by_role('button', name='Save changes'), 'left'),
+            (1, acc.get_by_text('When I open DayForge on this phone'), 'left'),
+            (2, acc.get_by_text('New email (optional)'), 'left'),
+            (3, acc.get_by_text('New password (optional)'), 'left'),
+            (4, acc.get_by_role('button', name='Save changes'), 'left'),
+        ])
+        ctx.close()
+
+        # ---- Quick note on open (phone: a touch screen, opens to a new note) ----
+        ctx, pg = open_page(b, 390, 844, 2, role='user', seen_release=_releases[0]['id'], touch=True,
+                            extra_init="localStorage.setItem('dayforge-quick-note', 'new');")
+        box = pg.get_by_label('New note', exact=True)
+        box.wait_for()
+        pg.wait_for_timeout(300)
+        capture(pg, out, 'quick-note', 'viewport', [
+            (1, pg.get_by_role('heading', name='New note'), 'left'),
+            (2, box, 'center'),
+            (3, pg.get_by_role('heading', name='New note').locator('xpath=..').get_by_role('button', name='Done'), 'left'),
         ])
         ctx.close()
 

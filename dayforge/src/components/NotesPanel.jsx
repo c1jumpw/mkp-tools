@@ -1,7 +1,7 @@
 /**
  * =============================================================================
  * FILE: src/components/NotesPanel.jsx
- * VERSION: v17 (previously v1-v16 — see REVISION HISTORY below)
+ * VERSION: v18 (previously v1-v17 — see REVISION HISTORY below)
  * =============================================================================
  * PURPOSE
  *   A Google-Keep-style notepad for raw, unstructured quick capture — the
@@ -187,6 +187,23 @@
  *       labels panel, and new captures inheriting the active label. See
  *       LABELS above, components/NoteLabelControls.jsx, lib/noteLabels.js,
  *       and supabase/migrations/008_note_labels.sql.
+ *   v18 (2026-12-09) — quick note on open + safer autosave:
+ *       - `quickOpen` prop ({ nonce, mode }): Dashboard asks the panel to go
+ *         straight to the editor (see lib/quickNote.js for the rule). The
+ *         editor can now hold a NEW note (editingId === NEW_NOTE_ID): no
+ *         row is created until something is typed beyond the date line, so
+ *         opening and closing the app leaves no empty notes behind. The
+ *         first save creates the note; later saves update it.
+ *       - Autosave: saves the moment the app is hidden or closed and
+ *         retries on return (hooks/useAutosave.js v2). An `editSession`
+ *         counter is the hook's resetKey, so opening a note no longer
+ *         re-saves it unchanged (which bumped its "Edited" time).
+ *       - Draft backup: while there is unsaved text, a copy is kept on the
+ *         device (DRAFT_KEY). If the phone kills the app mid-save or the
+ *         connection is down, the text comes back the next time that note
+ *         (or a new note) opens, and is saved then.
+ *       - Done no longer closes on a failed save the first time: it says
+ *         so, keeps the text on the device, and a second Done closes.
  * =============================================================================
  */
 
@@ -195,6 +212,7 @@ import { splitIntoTopics, parseNoteDisplay, applyBulletAutoContinue, applySpaceF
 import { NOTE_COLORS, getNoteColorHex, hexToRgba } from '../lib/noteColors'
 import { linkifyText } from '../lib/linkify'
 import { useAutosave } from '../hooks/useAutosave'
+import { pickNoteToReopen } from '../lib/quickNote'
 import FileAttachments from './FileAttachments'
 import { NoteLabelPicker, NoteLabelManager, pillClass } from './NoteLabelControls'
 import {
@@ -214,6 +232,28 @@ const NOTE_COLOR_WASH_ALPHA = 0.16 // transparent background tint strength — "
 
 // Today's date as a compact label for the auto-filled capture line, e.g.
 // "Aug 11, 2026" — matches the format used elsewhere for note timestamps.
+// editingId value while the editor holds a note that isn't in the database yet (v18).
+const NEW_NOTE_ID = '__new__'
+// localStorage: { id, content, at } — unsaved editor text, kept until it's saved (v18).
+const DRAFT_KEY = 'dayforge-note-draft'
+
+/** Reads the device's unsaved-draft backup, or null. */
+function readDraftBackup() {
+  try {
+    const d = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null')
+    return d && typeof d.content === 'string' && d.id ? d : null
+  } catch {
+    return null
+  }
+}
+/** Stores (or with null, clears) the unsaved-draft backup. */
+function writeDraftBackup(draft) {
+  try {
+    if (draft) localStorage.setItem(DRAFT_KEY, JSON.stringify(draft))
+    else localStorage.removeItem(DRAFT_KEY)
+  } catch { /* storage blocked: autosave still runs */ }
+}
+
 function todayDateLabel() {
   return new Date().toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
 }
@@ -245,6 +285,7 @@ export default function NotesPanel({
   onRenameLabel,
   onDeleteLabel,
   onSetNoteLabels,
+  quickOpen = null,
   onClose,
 }) {
   const [draft, setDraft] = useState('')
@@ -253,6 +294,16 @@ export default function NotesPanel({
   const [showConverted, setShowConverted] = useState(false)
   const [editingId, setEditingId] = useState(null)
   const [editText, setEditText] = useState('')
+  // Counts editor openings (v18). It's useAutosave's resetKey: each opening
+  // starts with "what's on screen is what's saved". Deliberately NOT the
+  // note id, which changes when a new note gets created mid-typing.
+  const [editSession, setEditSession] = useState(0)
+  const editingIdRef = useRef(null) // always-current editingId for the save function
+  const editorRef = useRef(null) // the editor overlay's textarea
+  const newNoteStartTextRef = useRef('') // what a new note opened with (the date line); typing beyond it makes it worth saving
+  const sessionCounterRef = useRef(0) // source of editSession numbers
+  const pendingRestoreRef = useRef(null) // { session, text }: backed-up text to put in the editor right after THAT opening
+  const doneFailedOnceRef = useRef(false) // Done already warned about a failed save
   const [error, setError] = useState('')
   const [expandedFilesId, setExpandedFilesId] = useState(null) // note id whose Files section is expanded, if any
   const [colorPickerId, setColorPickerId] = useState(null) // note id whose color swatch picker is open
@@ -487,28 +538,154 @@ export default function NotesPanel({
     }
   }
 
+  /** Points the editor at an id (state + the ref the save function reads). */
+  function setEditing(id) {
+    editingIdRef.current = id
+    setEditingId(id)
+  }
+
+  /**
+   * Opens a saved note in the editor. If this device holds newer unsaved
+   * text for it (the app was closed or offline mid-save), that text is
+   * restored and saved.
+   */
   function startEdit(note) {
-    setEditingId(note.id)
+    const backup = readDraftBackup()
+    const restorable = backup && backup.id === note.id && backup.content !== note.content &&
+      (backup.at || 0) > (Date.parse(note.updated_at || note.created_at) || 0)
+    const session = ++sessionCounterRef.current
+    pendingRestoreRef.current = restorable ? { session, text: backup.content } : null
+    if (backup && backup.id === note.id && !restorable) writeDraftBackup(null) // stale copy
+    doneFailedOnceRef.current = false
+    setEditing(note.id)
     setEditText(note.content)
+    setEditSession(session)
     setError('')
+  }
+
+  /**
+   * Opens the editor on a NEW note (v18). Nothing is created until text is
+   * typed beyond the date line it starts with. Unsaved new-note text left
+   * on this device from last time is restored instead of starting blank.
+   */
+  function startNew() {
+    const start = todayDateLabel() + ':'
+    const backup = readDraftBackup()
+    const session = ++sessionCounterRef.current
+    pendingRestoreRef.current = backup && backup.id === NEW_NOTE_ID ? { session, text: backup.content } : null
+    newNoteStartTextRef.current = start
+    doneFailedOnceRef.current = false
+    setEditing(NEW_NOTE_ID)
+    setEditText(start)
+    setEditSession(session)
+    setError('')
+  }
+
+  /**
+   * Saves the editor's text: creates the note on a new note's first real
+   * text, updates it afterwards. Throws on failure (useAutosave shows it).
+   */
+  async function saveEditorContent(payload) {
+    const id = editingIdRef.current
+    if (!id) return
+    if (id === NEW_NOTE_ID) {
+      const text = payload.content.trim()
+      if (!text || text === newNoteStartTextRef.current.trim()) return // nothing typed yet: don't create an empty note
+      const created = await onAddBulk([payload.content])
+      if (created && created[0]) setEditing(created[0].id)
+      return
+    }
+    await onUpdate(id, payload)
   }
 
   // Autosave for the editor overlay — enabled only while it's actually
   // open (editingId set). Payload is just {content}, the only field the
-  // overlay edits. See hooks/useAutosave.js for the debounce/flush mechanics.
-  const { status: editAutosaveStatus, flush: flushEditAutosave } = useAutosave(
+  // overlay edits. See hooks/useAutosave.js for the debounce/flush/save-on-
+  // hide mechanics.
+  const { status: editAutosaveStatus, flush: flushEditAutosave, hasUnsaved: editorHasUnsaved } = useAutosave(
     { content: editText },
-    (payload) => onUpdate(editingId, payload),
-    { enabled: !!editingId }
+    saveEditorContent,
+    { enabled: !!editingId, resetKey: editSession, delay: 900 }
   )
+
+  // Restore backed-up text one render AFTER the editor opens, so autosave
+  // sees it as a change from the saved version and saves it.
+  useEffect(() => {
+    // Only for the opening it was meant for: applying it any earlier would
+    // land in the same render as the opening and count as already saved.
+    if (pendingRestoreRef.current && pendingRestoreRef.current.session === editSession) {
+      setEditText(pendingRestoreRef.current.text)
+      pendingRestoreRef.current = null
+    }
+    // Each time the editor opens, put the cursor at the END of the text
+    // (browsers put it at the start of a pre-filled box), ready to carry on
+    // typing. On iPhones the keyboard still needs one tap; this just makes
+    // sure typing lands in the right place on devices that focus by themselves.
+    requestAnimationFrame(() => {
+      const el = editorRef.current
+      if (!el) return
+      el.focus()
+      el.selectionStart = el.selectionEnd = el.value.length
+    })
+  }, [editSession])
+
+  // Draft backup (v18): keep unsaved text on the device, drop it once saved.
+  useEffect(() => {
+    if (!editingId) return
+    if (editAutosaveStatus === 'saved' && !editorHasUnsaved()) {
+      writeDraftBackup(null)
+    } else if (editorHasUnsaved()) {
+      const text = editText.trim()
+      const untouchedNew = editingId === NEW_NOTE_ID && (!text || text === newNoteStartTextRef.current.trim())
+      if (!untouchedNew) writeDraftBackup({ id: editingId, content: editText, at: Date.now() })
+    }
+    // editorHasUnsaved reads refs; it doesn't need to be a dependency.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editText, editingId, editAutosaveStatus])
+
+  // Quick note on open (v18): Dashboard asks for the editor right away.
+  // Runs when the request changes (its nonce), not when notes change.
+  useEffect(() => {
+    if (!quickOpen) return
+    let cancelled = false
+    ;(async () => {
+      // Mid-way through a new note with text in it: leave it alone.
+      if (editingIdRef.current === NEW_NOTE_ID && editorHasUnsaved()) return
+      if (editingIdRef.current) await flushEditAutosave()
+      if (cancelled) return
+      const backup = readDraftBackup()
+      if (backup && backup.id === NEW_NOTE_ID) { startNew(); return } // unsaved new note from last time
+      const pick = pickNoteToReopen(notes, quickOpen.mode)
+      if (pick && pick.id === editingIdRef.current) return // already open
+      if (pick) startEdit(pick)
+      else startNew()
+    })()
+    return () => { cancelled = true }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [quickOpen?.nonce])
 
   // The note open in the editor overlay, looked up fresh each render so its
   // labels reflect saves made while the overlay is open.
   const editingNote = editingId ? notes.find((n) => n.id === editingId) || null : null
 
+  /**
+   * Done: save, then close the editor. If the save fails (offline), the
+   * first tap says so and keeps the editor open; the text is already
+   * backed up on the device, so a second tap closes without losing it.
+   */
   async function handleDoneEditing() {
     await flushEditAutosave()
-    setEditingId(null)
+    if (editorHasUnsaved() && !doneFailedOnceRef.current) {
+      const text = editText.trim()
+      const untouchedNew = editingIdRef.current === NEW_NOTE_ID && (!text || text === newNoteStartTextRef.current.trim())
+      if (!untouchedNew) {
+        doneFailedOnceRef.current = true
+        setError('Couldn’t save just now. Your text is kept on this device and will save when you’re back online. Tap Done again to close.')
+        return
+      }
+    }
+    setError('')
+    setEditing(null)
   }
 
   async function handleConvert(note) {
@@ -908,12 +1085,12 @@ export default function NotesPanel({
             className="flex items-center justify-between px-4 pb-3 border-b border-[var(--color-line)] flex-shrink-0"
             style={{ paddingTop: 'max(1rem, env(safe-area-inset-top))' }}
           >
-            <h3 className="text-sm font-semibold text-[var(--color-muted)] uppercase tracking-wide">Editing note</h3>
+            <h3 className="text-sm font-semibold text-[var(--color-muted)] uppercase tracking-wide">{editingId === NEW_NOTE_ID ? 'New note' : 'Editing note'}</h3>
             <div className="flex items-center gap-3">
               <span className="text-[10px] text-[var(--color-muted)] uppercase tracking-wide">
                 {editAutosaveStatus === 'saving' && 'Saving…'}
                 {editAutosaveStatus === 'saved' && 'Saved'}
-                {editAutosaveStatus === 'error' && <span className="text-[var(--color-ember)]">Save failed</span>}
+                {editAutosaveStatus === 'error' && <span className="text-[var(--color-ember)]">Not saved yet · kept on this device</span>}
               </span>
               <button onClick={handleDoneEditing} className="text-sm text-[var(--color-ember)] font-semibold">
                 Done
@@ -965,9 +1142,14 @@ export default function NotesPanel({
               </div>
             )
           })()}
+          {/* A new note has no labels bar yet, so errors show here instead. */}
+          {!editingNote && error && <p className="px-4 py-2 text-xs text-[var(--color-ember)] flex-shrink-0">{error}</p>}
           <textarea
+            ref={editorRef}
             value={editText}
             onChange={(e) => setEditText(e.target.value)}
+            aria-label={editingId === NEW_NOTE_ID ? 'New note' : 'Note text'}
+            placeholder="Tap to start typing"
             onKeyDown={(e) => {
               applyBulletAutoContinue(e, setEditText, editSkipStateRef)
               applySpaceFlip(e, setEditText, editSpaceStateRef)

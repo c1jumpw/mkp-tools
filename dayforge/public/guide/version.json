@@ -1,12 +1,17 @@
 {
- "version": "cdec7dbe09",
- "updated": "Nov 23, 2026",
+ "version": "81f7a7f9a7",
+ "updated": "Dec 9, 2026",
  "whatsNew": {
-  "version": "cdec7dbe09",
-  "date": "2026-11-20",
-  "title": "Change log, admin roles and What's new",
+  "version": "81f7a7f9a7",
+  "date": "2026-12-09",
+  "title": "Straight to a note, safer saving, new database",
   "items": [
-   "After an update, a What's new card shows what changed, once per account on any device. You only see the changes that apply to you."
+   "On a phone, DayForge opens straight to a note so you can start typing: the note you edited in the last 15 minutes, or a new one. It does the same when you come back after more than a minute away.",
+   "\u22ee \u203a Account settings \u203a \"When I open DayForge on this phone\" changes this or turns it off.",
+   "Notes save the moment you leave the app, not only after a pause in typing.",
+   "If a note can't save (no connection), your text is kept on the device and saved when you're back online.",
+   "Opening a note without changing it no longer updates its \"Edited\" time.",
+   "DayForge has moved to a new database. Sign in once more with your usual email and password and your tasks, notes and files come with you."
   ]
  }
 }

@@ -1,7 +1,55 @@
 {
  "app": "DayForge",
- "generated": "2026-11-23",
+ "generated": "2026-12-09",
  "releases": [
+  {
+   "id": "81f7a7f9a7",
+   "date": "2026-12-09",
+   "title": "Straight to a note, safer saving, new database",
+   "audience": "everyone",
+   "items": [
+    {
+     "text": "On a phone, DayForge opens straight to a note so you can start typing: the note you edited in the last 15 minutes, or a new one. It does the same when you come back after more than a minute away.",
+     "audience": "everyone",
+     "kind": "new"
+    },
+    {
+     "text": "⋮ › Account settings › \"When I open DayForge on this phone\" changes this or turns it off.",
+     "audience": "everyone",
+     "kind": "new"
+    },
+    {
+     "text": "Notes save the moment you leave the app, not only after a pause in typing.",
+     "audience": "everyone",
+     "kind": "improved"
+    },
+    {
+     "text": "If a note can't save (no connection), your text is kept on the device and saved when you're back online.",
+     "audience": "everyone",
+     "kind": "improved"
+    },
+    {
+     "text": "Opening a note without changing it no longer updates its \"Edited\" time.",
+     "audience": "everyone",
+     "kind": "fixed"
+    },
+    {
+     "text": "DayForge has moved to a new database. Sign in once more with your usual email and password and your tasks, notes and files come with you.",
+     "audience": "everyone",
+     "kind": "changed"
+    },
+    {
+     "text": "The database is now the dayforge section of the shared mkp-tools Supabase project (c3jumpw). Migrations 002 to 009 are already applied there; the old project is untouched and can be kept as a backup.",
+     "audience": "admins",
+     "kind": "changed"
+    },
+    {
+     "text": "Admins are added by hand in the new database the first time (supabase/schema.sql, \"First admin\").",
+     "audience": "admins",
+     "kind": "changed"
+    }
+   ]
+  },
   {
    "id": "cdec7dbe09",
    "date": "2026-11-20",
@@ -588,140 +636,10 @@
    "subject": "DayForge: note labels (categories) with filter chips"
   },
   {
-   "date": "2026-09-24",
-   "sha": "734cbd6",
-   "subject": "DayForge v26: split outline shortcut into Enter (continue/topic-break) and Space (level-flip)"
-  },
-  {
-   "date": "2026-09-24",
-   "sha": "01f10e0",
-   "subject": "DayForge v25: full rewrite of outline typing shortcut to stateful multi-skip model"
-  },
-  {
-   "date": "2026-09-21",
-   "sha": "86c7a0b",
-   "subject": "DayForge v24: loosen title-line auto-dash rule to work regardless of trailing text"
-  },
-  {
-   "date": "2026-09-21",
-   "sha": "25a65cd",
-   "subject": "DayForge v23: file delete button, centered pin icon, colon cursor fix"
-  },
-  {
-   "date": "2026-09-20",
-   "sha": "6ef3fe8",
-   "subject": "DayForge v22: inline dim/active icons, colon-title auto-dash shortcut"
-  },
-  {
-   "date": "2026-09-20",
-   "sha": "8fac996",
-   "subject": "DayForge v21: separate Pin and Edit icon positions, bigger icons on mobile"
-  },
-  {
-   "date": "2026-09-20",
-   "sha": "f5bca5c",
-   "subject": "DayForge v20: note pinning + relocated Edit icon"
-  },
-  {
-   "date": "2026-09-19",
-   "sha": "7801f76",
-   "subject": "DayForge v19: clickable hyperlinks in note/reminder text"
-  },
-  {
-   "date": "2026-09-18",
-   "sha": "f3fb527",
-   "subject": "DayForge v18: transparent background wash for note colors"
-  },
-  {
-   "date": "2026-09-17",
-   "sha": "2ec70e9",
-   "subject": "DayForge v17: note colors + search"
-  },
-  {
-   "date": "2026-09-16",
-   "sha": "87d5285",
-   "subject": "DayForge v16: typing shortcut for dash/star note structure"
-  },
-  {
-   "date": "2026-09-14",
-   "sha": "74356f2",
-   "subject": "DayForge v15: compact note previews + full-screen note editor, safe-area fix on all modals"
-  },
-  {
-   "date": "2026-09-08",
-   "sha": "f9f89fe",
-   "subject": "DayForge v14: any file type attachments, autosave, bigger mobile modals, hard refresh, note date auto-fill"
-  },
-  {
-   "date": "2026-08-12",
-   "sha": "5f67412",
-   "subject": "DayForge v13: labeled image attachments for tasks and notes"
-  },
-  {
-   "date": "2026-08-11",
-   "sha": "2d59560",
-   "subject": "DayForge v12: show created/edited timestamps on notes"
-  },
-  {
-   "date": "2026-08-11",
-   "sha": "18c2fbd",
-   "subject": "DayForge v11: surface Notes action errors, correct separator marker text"
-  },
-  {
-   "date": "2026-08-11",
-   "sha": "470fd02",
-   "subject": "DayForge v10: Notes (notepad) feature - raw capture, topic splitting, convert to task"
-  },
-  {
-   "date": "2026-08-11",
-   "sha": "b262597",
-   "subject": "DayForge v9: WAV download format, silent-transcription-failure message, pinned items clickable"
-  },
-  {
-   "date": "2026-08-08",
-   "sha": "06369a5",
-   "subject": "DayForge v8: voice note UX - copy/download always available, lean saved view"
-  },
-  {
-   "date": "2026-08-07",
-   "sha": "2deae46",
-   "subject": "DayForge v7: voice notes (record, live transcription, playback, storage)"
-  },
-  {
-   "date": "2026-08-04",
-   "sha": "13a0707",
-   "subject": "DayForge v6: export filters (category x type), mobile header spacing fix"
-  },
-  {
-   "date": "2026-08-04",
-   "sha": "7584f65",
-   "subject": "DayForge v5: calendar export (.ics), white-background icon, apple/android home-screen icons, updated title"
-  },
-  {
-   "date": "2026-08-04",
-   "sha": "1404728",
-   "subject": "DayForge v4: mobile drag/scroll fix, send-to-tray, clear-all actions"
-  },
-  {
-   "date": "2026-08-04",
-   "sha": "344bea3",
-   "subject": "DayForge v3: duration/end-time sync + duration-proportional timeline blocks"
-  },
-  {
-   "date": "2026-08-04",
-   "sha": "5675675",
-   "subject": "DayForge v2: tap-to-edit fix, delete buttons, light/dark theme, account settings"
-  },
-  {
-   "date": "2026-08-04",
-   "sha": "db40d9f",
-   "subject": "Add DayForge: time-blocking and forecasting app"
-  },
-  {
-   "date": "2026-08-04",
-   "sha": "39b325b",
-   "subject": "Create index.html"
+   "date": "2026-09-30",
+   "sha": "66424a4",
+   "subject": "Update trash record: pdl/media/trash/.trash-meta.json"
   }
  ],
- "commitsComplete": true
+ "commitsComplete": false
 }

@@ -1,7 +1,7 @@
 /**
  * =============================================================================
  * FILE: src/lib/supabaseClient.js
- * VERSION: v2 (previously v1 — see REVISION HISTORY below)
+ * VERSION: v3 (previously v1-v2 — see REVISION HISTORY below)
  * =============================================================================
  * PURPOSE
  *   Creates and exports a single shared Supabase client instance used by every
@@ -40,6 +40,15 @@
  *       reduce chances of typos/missing env vars across environments. Falls
  *       back to environment variables first (if someone forks this repo and
  *       sets their own .env, that still works) so this remains portable.
+ *   v3 (2026-12-09) — DayForge moved into the shared "mkp-tools" Supabase
+ *       project (c3jumpw's organization), next to PingPath, Circuit Book and
+ *       My PD. Its tables live in that project's `dayforge` schema
+ *       (supabase/schema.sql v2), so the client sets db.schema: every
+ *       .from() and .rpc() call goes there. Sign-in and file storage are
+ *       project-wide, not per schema. The key is the project's publishable
+ *       key (the newer form of the anon key; just as public).
+ *       getLegacySupabase() returns a client for the OLD standalone project,
+ *       used only by lib/moveData.js to copy each person's data across once.
  * =============================================================================
  */
 
@@ -52,8 +61,18 @@ import { createClient } from '@supabase/supabase-js'
 // Settings → API), or set VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY as
 // environment variables, which take priority over these fallbacks.
 // ---------------------------------------------------------------------------
-const HARDCODED_SUPABASE_URL = 'https://lmrbqkhefzbsnfxlszbs.supabase.co'
-const HARDCODED_SUPABASE_ANON_KEY =
+const HARDCODED_SUPABASE_URL = 'https://gnhrdsndmjswkmcmoamr.supabase.co'
+const HARDCODED_SUPABASE_ANON_KEY = 'sb_publishable_4152AaKgN3Q_jrKcD-I4Tg_0_sUKNvr'
+// The Postgres schema holding DayForge's tables and functions in that project.
+export const DB_SCHEMA = 'dayforge'
+
+// The old standalone DayForge project (c1jumpw's). Read-only from here on:
+// lib/moveData.js copies a person's data out of it once. Its tables are in
+// the default `public` schema. TODO: remove with moveData.js once everyone
+// has moved and the old project is retired.
+export const LEGACY_PROJECT_REF = 'lmrbqkhefzbsnfxlszbs'
+const LEGACY_SUPABASE_URL = `https://${LEGACY_PROJECT_REF}.supabase.co`
+const LEGACY_SUPABASE_ANON_KEY =
   'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxtcmJxa2hlZnpic25meGxzemJzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU4NDQ3MjMsImV4cCI6MjEwMTQyMDcyM30.cj9JRvlWAQc8KMK6k85wg4icJLARoQg1GA_6rpA9OAw'
 
 // Env vars (if set) win over the hardcoded fallback above — lets contributors
@@ -72,4 +91,21 @@ if (!supabaseUrl || !supabaseAnonKey) {
 
 // Single shared client instance — import { supabase } from this file anywhere
 // data or auth access is needed. Do not call createClient() elsewhere.
-export const supabase = createClient(supabaseUrl, supabaseAnonKey)
+export const supabase = createClient(supabaseUrl, supabaseAnonKey, { db: { schema: DB_SCHEMA } })
+
+let legacyClient = null
+/**
+ * Client for the OLD DayForge project, created on first use (most visits
+ * never need it). It keeps its own sign-in, separate from `supabase`'s:
+ * each project stores its session under its own key on the device.
+ * @returns {import('@supabase/supabase-js').SupabaseClient}
+ */
+export function getLegacySupabase() {
+  if (!legacyClient) legacyClient = createClient(LEGACY_SUPABASE_URL, LEGACY_SUPABASE_ANON_KEY)
+  return legacyClient
+}
+
+/** True if this device still holds a sign-in for the old project (no network call). */
+export function hasLegacySessionStored() {
+  try { return !!localStorage.getItem(`sb-${LEGACY_PROJECT_REF}-auth-token`) } catch { return false }
+}

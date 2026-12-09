@@ -1,7 +1,7 @@
 /**
  * =============================================================================
  * FILE: src/components/Dashboard.jsx
- * VERSION: v13 (previously v1-v12 — see REVISION HISTORY below)
+ * VERSION: v14 (previously v1-v13 — see REVISION HISTORY below)
  * =============================================================================
  * PURPOSE
  *   The main authenticated screen: header (branding, actions, account menu),
@@ -111,10 +111,17 @@
  *         ACCOUNT's first sign-in; after an update <WhatsNewModal> shows the
  *         unseen releases filtered to the person's role, once per account.
  *       - "Full change log" in What's new (admins) jumps to Admin › Change log.
+ *   v14 (2026-12-09) — quick note on open: on a phone, opening DayForge or
+ *       returning after AWAY_MS in the background opens the Notes panel
+ *       straight into the editor (a recent note or a new one — the rule and
+ *       the per-device setting live in lib/quickNote.js; NotesPanel v18
+ *       carries it out). Skipped while another window (task, routines,
+ *       account, export, admin, tour) is open, so nothing in progress is
+ *       covered.
  * =============================================================================
  */
 
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { DndContext, PointerSensor, TouchSensor, useSensor, useSensors } from '@dnd-kit/core'
 import { useAuth } from '../context/AuthContext'
 import { useTheme } from '../context/ThemeContext'
@@ -135,6 +142,7 @@ import GettingStartedTour from './GettingStartedTour'
 import WhatsNewModal from './WhatsNewModal'
 import AdminPanel from './AdminPanel'
 import { useRole } from '../hooks/useRole'
+import { AWAY_MS, getQuickNoteMode, isCaptureRun, isPhone } from '../lib/quickNote'
 import { useOnboarding } from '../hooks/useOnboarding'
 
 const UNDO_TOAST_MS = 6000 // how long the "Undo" toast stays on screen
@@ -160,6 +168,43 @@ export default function Dashboard() {
   const onboarding = useOnboarding(roleUncertain ? null : role)
   // Admin panel: null = closed, else the tab to open on ('log' | 'commits' | 'admins').
   const [adminTab, setAdminTab] = useState(null)
+
+  // Quick note on open (v14). quickOpen = { nonce, mode } asks NotesPanel to
+  // go straight to its editor; null = no request.
+  const [quickOpen, setQuickOpen] = useState(null)
+  // True while another window is open that the note editor must not cover.
+  const quickBlockedRef = useRef(false)
+  quickBlockedRef.current = !!(editingTask || creatingNew || routinesOpen || accountOpen || exportOpen || adminTab || onboarding.tourOpen)
+
+  /** Opens the note editor if this is a phone, the setting allows it and nothing else is open. */
+  function requestQuickNote() {
+    const mode = getQuickNoteMode()
+    if (mode === 'off' || !isPhone() || isCaptureRun() || quickBlockedRef.current) return
+    setNotesOpen(true)
+    setQuickOpen({ nonce: Date.now(), mode })
+  }
+  const requestQuickNoteRef = useRef(requestQuickNote)
+  requestQuickNoteRef.current = requestQuickNote
+
+  // On open: once, as soon as the notes have loaded (the rule needs them).
+  const quickFiredRef = useRef(false)
+  useEffect(() => {
+    if (data.loading || quickFiredRef.current) return
+    quickFiredRef.current = true
+    requestQuickNoteRef.current()
+  }, [data.loading])
+
+  // On coming back: only after AWAY_MS in the background.
+  useEffect(() => {
+    let hiddenAt = null
+    function onVisibility() {
+      if (document.visibilityState === 'hidden') { hiddenAt = Date.now(); return }
+      if (hiddenAt && Date.now() - hiddenAt >= AWAY_MS && quickFiredRef.current) requestQuickNoteRef.current()
+      hiddenAt = null
+    }
+    document.addEventListener('visibilitychange', onVisibility)
+    return () => document.removeEventListener('visibilitychange', onVisibility)
+  }, [])
 
   // Undo toast: { message, taskId, previousFields } | null.
   // previousFields holds exactly what to pass back to updateTask() to revert.
@@ -611,7 +656,8 @@ export default function Dashboard() {
           onRenameLabel={data.renameNoteLabel}
           onDeleteLabel={data.deleteNoteLabel}
           onSetNoteLabels={data.setNoteLabelsFor}
-          onClose={() => setNotesOpen(false)}
+          quickOpen={quickOpen}
+          onClose={() => { setNotesOpen(false); setQuickOpen(null) }}
         />
       )}
 

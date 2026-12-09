@@ -163,6 +163,21 @@
      ]
     },
     {
+     "title": "Straight to a note on your phone",
+     "shot": "quick-note",
+     "text": "On a phone, DayForge opens directly to a note: the one you edited in the last 15 minutes, or a new one. It saves as you type and when you leave the app.",
+     "points": [
+      [
+       2,
+       "Tap anywhere and type."
+      ],
+      [
+       3,
+       "Done closes it. An untouched new note isn't saved."
+      ]
+     ]
+    },
+    {
      "title": "Turn notes into tasks",
      "shot": "note-card",
      "text": "When a note is ready, convert it. The title becomes the task and the bullets become its notes.",

@@ -98,6 +98,16 @@ DayForge's address becomes **https://dayforge.mkcworkspace.com**. The domain's D
 5. **Send the old address to the new one (optional).** Vercel → Domains → the old `*.vercel.app` entry → Edit → *Redirect to* `dayforge.mkcworkspace.com` (308).
 6. **On each device:** open the new address, sign in once (sign-ins are kept per address), and on a phone add it to the home screen again and remove the old icon. Notes, tasks and the What's new history live on the account, so nothing else changes.
 
+## Where the database lives (since 2026-12-09)
+
+DayForge uses the shared **mkp-tools** Supabase project (`gnhrdsndmjswkmcmoamr`, c3jumpw's organization), in its own `dayforge` schema (`supabase/schema.sql` v2), next to PingPath, Circuit Book and My PD. The project URL and publishable key are hardcoded in `src/lib/supabaseClient.js`. Sections 1 and 2 above describe a standalone install and are kept for reference.
+
+- The `dayforge` schema is listed under Integrations → Data API → Settings → Exposed schemas. New tables need a grant to `authenticated` (the schema file sets default privileges).
+- Authentication → URL Configuration lists `https://dayforge.mkcworkspace.com/**` and `https://mkp-tools.vercel.app/**`.
+- People are carried over automatically: at the first sign-in after the change, `Login.jsx` recognises their old email + password, creates the same account in the new project, and `MoveGate` copies their rows and files (`src/lib/moveData.js`). The old project (`lmrbqkhefzbsnfxlszbs`) is only read.
+- Accounts are shared across the tools in this project: an email that already has a PingPath account signs in to DayForge with that same password.
+- First admin: `insert into dayforge.app_admins (user_id) select id from auth.users where lower(email) = lower('<email>');`
+
 ## Admin roles and the change log
 
 - Run `supabase/migrations/009_admin_roles.sql` once (Supabase → SQL Editor). The **first account ever created** becomes the first admin.
