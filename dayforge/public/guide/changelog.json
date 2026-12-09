@@ -3,6 +3,29 @@
  "generated": "2026-12-09",
  "releases": [
   {
+   "id": "19a91e203e",
+   "date": "2026-12-09",
+   "title": "New hosting home",
+   "audience": "admins",
+   "items": [
+    {
+     "text": "DayForge is now hosted in the Vercel team C3's projects (project mkp-tools-dayforge) with the other mkp tools. The address stays dayforge.mkcworkspace.com.",
+     "audience": "admins",
+     "kind": "changed"
+    },
+    {
+     "text": "GitHub Actions publishes each change (workflow \"Deploy DayForge\"). It needs the VERCEL_TOKEN repository secret once; see the README.",
+     "audience": "admins",
+     "kind": "changed"
+    },
+    {
+     "text": "The old project in the C1 Vercel account, and with it the old mkp-tools-dayforge.vercel.app address.",
+     "audience": "admins",
+     "kind": "removed"
+    }
+   ]
+  },
+  {
    "id": "81f7a7f9a7",
    "date": "2026-12-09",
    "title": "Straight to a note, safer saving, new database",
@@ -605,6 +628,11 @@
   }
  ],
  "commits": [
+  {
+   "date": "2026-12-09",
+   "sha": "d975bdc",
+   "subject": "DayForge: host in the C3 Vercel team, published by GitHub Actions"
+  },
   {
    "date": "2026-12-09",
    "sha": "e350c4d",

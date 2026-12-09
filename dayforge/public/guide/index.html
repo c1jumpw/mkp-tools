@@ -9,7 +9,7 @@
 <!--
   =============================================================================
   FILE: dayforge guide (source: src/dayforge.src.html -> build_guides.py)
-  VERSION: v2 (2026-11-18; v1 2026-10-30)
+  VERSION: v3 (2026-12-09; v2 2026-11-18; v1 2026-10-30)
   PURPOSE
     Visual user guide for DayForge. Two audiences:
       - Everyday use: planning, notes, routines, export, menus.
@@ -35,6 +35,9 @@
          update; added the getting-started tour button, an automatic
          "Updated" date and What's new (from CHANGELOG.md), the new Help /
          tour menu items, and a "Keeping help current" admin chapter.
+    v3 — 2026-12-09: "Straight to a note on your phone", the new database
+         home (mkp-tools project, dayforge schema) and the new hosting home
+         (Vercel team C3's projects, published by GitHub Actions) in A1/A2.
   =============================================================================
 -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -698,7 +701,7 @@ footer { border-top: 1px solid var(--line); padding-block: 22px 40px; color: var
       <div class="arch" role="img" aria-label="Devices connect to the DayForge web app on Vercel, which stores data in Supabase">
         <div class="box"><b>Your devices</b><small>Any browser, or the home-screen app. Remembers only light/dark mode.</small></div>
         <div class="link">opens</div>
-        <div class="box"><b>DayForge app</b><small>dayforge.mkcworkspace.com · hosted on Vercel, built from GitHub</small><ul><li><code>c1jumpw/mkp-tools</code></li><li>folder <code>dayforge</code></li></ul></div>
+        <div class="box"><b>DayForge app</b><small>dayforge.mkcworkspace.com · hosted on Vercel (team C3’s projects, project <code>mkp-tools-dayforge</code>), published from GitHub</small><ul><li><code>c1jumpw/mkp-tools</code></li><li>folder <code>dayforge</code></li></ul></div>
         <div class="link">saves to</div>
         <div class="box"><b>Supabase</b><small>Project <code>mkp-tools</code> (shared with PingPath, Circuit Book, My PD), schema <code>dayforge</code></small><ul><li>Sign-in (Authentication)</li><li>Tasks, notes, routines, labels (Database)</li><li>Voice notes and files (private Storage)</li></ul></div>
       </div>
@@ -708,7 +711,7 @@ footer { border-top: 1px solid var(--line); padding-block: 22px 40px; color: var
       <div class="chapter-head"><span class="num">A2</span><h2>Publish an update</h2><span class="tag tag--admin">Admin</span></div>
       <ol class="steps">
         <li><b>Commit the change to GitHub</b> on the <code>main</code> branch of <code>c1jumpw/mkp-tools</code>, inside the <code>dayforge</code> folder.</li>
-        <li><b>Vercel builds and publishes it automatically,</b> usually within a minute or two. The project's Deployments page shows progress.</li>
+        <li><b>It publishes automatically,</b> usually within a couple of minutes: GitHub Actions (<b>Deploy DayForge</b>) hands the folder to Vercel, which builds it. GitHub › Actions and the Vercel project's Deployments page both show progress. A refreshed guide follows a few minutes later.</li>
         <li><b>If the update includes a database change,</b> run its file in Supabase (A3). Do this before or right after publishing.</li>
         <li><b>On each device,</b> open ⋮ › <b>Refresh app</b> so it loads the new version.</li>
       </ol>
