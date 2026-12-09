@@ -1,7 +1,7 @@
 /**
  * =============================================================================
  * FILE: src/lib/notesParsing.js
- * VERSION: v7 (previously v1-v6 — see REVISION HISTORY below)
+ * VERSION: v8 (previously v1-v7 — see REVISION HISTORY below)
  * =============================================================================
  * PURPOSE
  *   Parses the raw text of a notepad entry (see NotesPanel.jsx) into a
@@ -104,7 +104,7 @@
  *       "-" converted to "*", 1 skip from a bare "*" held "*", 2 skips
  *       from a bare "*" converted back to "-", 3 skips from anywhere gave
  *       the topic separator.
- *   v7 (this version) — per further correction, the level-switching
+ *   v7 — per further correction, the level-switching
  *       (dash<->star) mechanism moved ENTIRELY off of Enter and onto a NEW
  *       Space-key gesture (computeSpaceFlip/applySpaceFlip): two
  *       consecutive spaces on a bare marker flips it in place. Enter's own
@@ -114,6 +114,9 @@
  *       across presses), and skipping a 2nd time in a row (not a 3rd)
  *       triggers the topic separator. Verified both mechanisms' full
  *       decision tables standalone against every described rule.
+ *   v8 (2026-12-09) — TOPIC_SEPARATOR_REGEX is exported for
+ *       lib/noteFields.js (titles live in their own field now, so the
+ *       Keep-style Notes screen splits the body itself). No rule changes.
  * =============================================================================
  */
 
@@ -122,7 +125,9 @@
 // included because some keyboards/autocorrect convert a typed "--"
 // into an em-dash automatically, so the SAME intended marker can arrive as
 // different literal characters depending on the device.
-const TOPIC_SEPARATOR_REGEX = /(?:--|—|–)\)/g
+// Exported (v8) for lib/noteFields.js. Use it with String.split only: the
+// /g flag makes RegExp.test stateful.
+export const TOPIC_SEPARATOR_REGEX = /(?:--|—|–)\)/g
 
 // Recognizes a leading bullet marker ("-", "•", or "*", each optionally
 // followed by whitespace) at the start of a line, so it can be stripped

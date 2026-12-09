@@ -1,7 +1,7 @@
 /**
  * =============================================================================
  * FILE: src/lib/quickNote.js
- * VERSION: v1 (2026-12-09)
+ * VERSION: v2 (2026-12-09)
  * =============================================================================
  * PURPOSE
  *   Settings and small helpers for "open straight to a note": on a phone,
@@ -26,6 +26,11 @@
  *   - The screenshot script marks the device ('capture' under the tour key)
  *     so the editor never covers the screens being captured.
  *   - A new note isn't saved until something is typed (see NotesPanel).
+ *   - Archived and trashed notes are never reopened (v2).
+ *
+ * REVISION HISTORY
+ *   v1  2026-12-09  Initial version.
+ *   v2  2026-12-09  Keep-style Notes: skip archived and trashed notes.
  * =============================================================================
  */
 
@@ -82,6 +87,7 @@ export function pickNoteToReopen(notes, mode, now = Date.now()) {
   let latest = null
   for (const n of notes) {
     if (n.converted) continue // already turned into a task: not something to keep writing in
+    if (n.archived || n.trashed_at) continue // put away (v2): reopening it would be a surprise
     const t = Date.parse(n.updated_at || n.created_at) || 0
     if (!latest || t > latest.t) latest = { note: n, t }
   }

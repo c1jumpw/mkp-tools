@@ -1,7 +1,7 @@
 /**
  * =============================================================================
  * FILE: src/index.css
- * VERSION: v2 (previously v1 — see REVISION HISTORY below)
+ * VERSION: v3 (previously v1-v2 — see REVISION HISTORY below)
  * =============================================================================
  * PURPOSE
  *   Global design tokens (the "forge" theme: dark graphite + steel + ember)
@@ -28,6 +28,10 @@
  *       --color-ink still means "app background", --color-paper still means
  *       "primary text color") so no component code needs to change — only
  *       the values differ per theme.
+ *   v3 (2026-12-09) — Keep-style Notes screen: a `.keep-notes` scope with
+ *       its own neutral surface tokens (--k-*) and the note color shades
+ *       (--note-<key>, see lib/noteColors.js), for dark and light. The rest
+ *       of the app keeps the forge theme.
  * =============================================================================
  */
 
@@ -145,4 +149,122 @@ body {
 :focus-visible {
   outline: 2px solid var(--color-ember);
   outline-offset: 2px;
+}
+
+/* ---------------------------------------------------------------------------
+ * NOTES SCREEN (components/NotesPanel.jsx v19 and components/notes/*).
+ * A calmer, Keep-like look scoped to `.keep-notes`: plain surfaces, thin
+ * borders, soft shadows and full-card note colors. Dark is the default;
+ * the light block follows the app's theme toggle. --note-<key> must exist
+ * for every key in lib/noteColors.js.
+ * ------------------------------------------------------------------------- */
+.keep-notes {
+  --k-bg: #202124;              /* page and plain-card background */
+  --k-elevated: #2d2e30;        /* menus, dialogs, open note without a color */
+  --k-search: #525355;          /* search field at rest */
+  --k-text: #e8eaed;
+  --k-muted: #9aa0a6;
+  --k-border: #5f6368;
+  --k-hover: rgba(232, 234, 237, 0.08);
+  --k-press: rgba(232, 234, 237, 0.16);
+  --k-chip: rgba(232, 234, 237, 0.14);
+  --k-selected: #41331c;        /* current item in the side menu */
+  --k-accent: #f2b43c;          /* links, checkboxes, the + button */
+  --k-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.6), 0 2px 6px 2px rgba(0, 0, 0, 0.3);
+  --k-shadow-lg: 0 4px 8px 3px rgba(0, 0, 0, 0.3), 0 1px 3px rgba(0, 0, 0, 0.6);
+  --k-scrim: rgba(0, 0, 0, 0.6);
+  --k-snackbar: #e8eaed;
+  --k-snackbar-text: #202124;
+  --k-snackbar-action: #8a5a00;
+
+  --note-red: #6e2c2c;
+  --note-orange: #6c3b1f;
+  --note-yellow: #6e5516;
+  --note-green: #2e4f3b;
+  --note-teal: #1f5651;
+  --note-blue: #285467;
+  --note-navy: #2c4054;
+  --note-purple: #4a3459;
+  --note-pink: #63394b;
+  --note-brown: #4a4236;
+  --note-gray: #3a3b3e;
+
+  background: var(--k-bg);
+  color: var(--k-text);
+  font-family: var(--font-body);
+}
+
+:root[data-theme='light'] .keep-notes {
+  --k-bg: #ffffff;
+  --k-elevated: #ffffff;
+  --k-search: #f1f3f4;
+  --k-text: #202124;
+  --k-muted: #5f6368;
+  --k-border: #e0e0e0;
+  --k-hover: rgba(95, 99, 104, 0.08);
+  --k-press: rgba(95, 99, 104, 0.16);
+  --k-chip: rgba(0, 0, 0, 0.08);
+  --k-selected: #fcebc4;
+  --k-accent: #b27a06;
+  --k-shadow: 0 1px 2px 0 rgba(60, 64, 67, 0.3), 0 2px 6px 2px rgba(60, 64, 67, 0.15);
+  --k-shadow-lg: 0 4px 8px 3px rgba(60, 64, 67, 0.15), 0 1px 3px rgba(60, 64, 67, 0.3);
+  --k-scrim: rgba(121, 122, 124, 0.6);
+  --k-snackbar: #323232;
+  --k-snackbar-text: #f1f1f1;
+  --k-snackbar-action: #f2b43c;
+
+  --note-red: #f6b8b0;
+  --note-orange: #f5c49e;
+  --note-yellow: #fbefa8;
+  --note-green: #d7efc9;
+  --note-teal: #bce2d6;
+  --note-blue: #d3e5ee;
+  --note-navy: #b2cbdb;
+  --note-purple: #d8c4e0;
+  --note-pink: #f4dcdd;
+  --note-brown: #e6ded0;
+  --note-gray: #e9e9ec;
+}
+
+.keep-notes ::selection { background: rgba(242, 180, 60, 0.35); color: inherit; }
+.keep-notes :focus-visible { outline: 2px solid var(--k-accent); outline-offset: 1px; }
+/* Typing fields show their caret, not a focus ring (the ring is for buttons and cards). */
+.keep-notes input[type='text']:focus-visible,
+.keep-notes input[type='search']:focus-visible,
+.keep-notes textarea:focus-visible { outline: none; }
+.keep-notes a { color: inherit; text-decoration: underline; text-decoration-color: var(--k-muted); }
+.keep-notes input::placeholder,
+.keep-notes textarea::placeholder { color: var(--k-muted); opacity: 1; }
+
+/* Round 40px icon button used across the Notes screen. */
+.k-icon-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 40px; height: 40px; border-radius: 9999px; flex-shrink: 0;
+  color: var(--k-muted); transition: background-color 0.15s ease, color 0.15s ease;
+}
+.k-icon-btn:hover { background: var(--k-hover); color: var(--k-text); }
+.k-icon-btn:active { background: var(--k-press); }
+.k-icon-btn[aria-pressed='true'] { color: var(--k-text); }
+.k-icon-btn:disabled { opacity: 0.38; pointer-events: none; }
+.k-icon-btn--sm { width: 34px; height: 34px; }
+
+/* Note cards: a hairline border on plain cards, none on colored ones (the
+   color is the edge). Lifts with a soft shadow on hover. */
+.k-card {
+  border: 1px solid var(--k-border);
+  border-radius: 8px;
+  transition: box-shadow 0.18s ease, border-color 0.18s ease;
+}
+.k-card[data-colored='true'] { border-color: transparent; }
+@media (hover: hover) {
+  .k-card:hover { box-shadow: var(--k-shadow); }
+}
+
+@keyframes kPop {
+  from { opacity: 0; transform: scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+.k-pop { animation: kPop 0.16s ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .k-pop { animation: none; }
 }

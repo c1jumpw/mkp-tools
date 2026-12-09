@@ -1,222 +1,102 @@
 /**
  * =============================================================================
  * FILE: src/components/NotesPanel.jsx
- * VERSION: v18 (previously v1-v17 — see REVISION HISTORY below)
+ * VERSION: v19 (previously v1-v18 — see REVISION HISTORY below)
  * =============================================================================
  * PURPOSE
- *   A Google-Keep-style notepad for raw, unstructured quick capture — the
- *   step BEFORE a task exists. Sits earlier in the app's funnel than the
- *   tray: Notepad (here) -> Tray (once turned into a task) -> Timeline
- *   (once scheduled).
+ *   The Notes screen: a full-screen, Google-Keep-style notebook for raw
+ *   capture — the step BEFORE a task exists (Notes -> Tray once converted ->
+ *   Timeline once scheduled).
  *
- * KEY RESPONSIBILITIES
- *   - A capture textarea at the top: paste/type freely, including multiple
- *     unrelated topics in one go separated by "--)" (see
- *     lib/notesParsing.js's splitIntoTopics), each becoming its own note.
- *   - A COMPACT list of existing notes below — each shows its topic heading
- *     plus a short bullet PREVIEW (see MAX_PREVIEW_BULLETS), not the full
- *     content, so browsing many notes stays scannable.
- *   - Tapping a note (or its "Edit" action) opens a dedicated full-screen
- *     EDITOR overlay with autosave — see NOTE EDITOR OVERLAY below.
- *   - A "Show converted" toggle (default OFF) so the active view stays
- *     focused on the un-sorted backlog.
- *   - LABELS (v17): a "Labels" button beside the search box (opens Manage
- *     labels), a row of filter chips (All · each label · Unlabeled), label
- *     pills on each card, a "Labels" picker on each card and in the editor,
- *     and a "Manage labels" panel. See LABELS below.
+ * WHAT'S ON IT (v19)
+ *   - Top bar: menu button, the current view's name, search, grid/list
+ *     toggle, and the way back to the planner.
+ *   - Side menu (components/notes/NotesSidebar.jsx): Notes, each label,
+ *     Unlabeled, Edit labels, Archive, Trash. A drawer on phones.
+ *   - "Take a note…" on computers (opens in place, components/notes/
+ *     NoteEditor.jsx 'inline'); a round + button on phones.
+ *   - Cards (components/notes/NoteCard.jsx) in staggered columns
+ *     (lib/masonry.js) or one list, split into Pinned and Others.
+ *   - Opening a note: a centered card on computers, full screen on phones.
+ *   - Archive and Trash; Trash empties itself after 7 days
+ *     (hooks/useDayForgeData.js). Archive, delete and restore offer Undo.
+ *
+ * KEPT FROM v1-v18 (behavior people rely on)
+ *   - Titles: the Title field; older notes show their first line as the
+ *     title until edited (lib/noteFields.js). New notes start with today's
+ *     date as the title ("Dec 9, 2026: "), as before.
+ *   - Outline typing in the text: "-" / "*" auto-continue on Enter,
+ *     space-space flips the level, two skips start a "--)" topic
+ *     (lib/notesParsing.js). Closing a note that contains "--)" splits it
+ *     into separate notes, the same result the old capture box gave.
+ *   - Autosave while typing, on leaving the app, and retry when back
+ *     (hooks/useAutosave.js); unsaved text kept on the device (DRAFT_KEY)
+ *     and restored next time; Close warns once if a save failed.
+ *   - Quick note on open (phones, lib/quickNote.js) via the `quickOpen` prop.
+ *   - Labels (several per note), colors, pins, Convert to task, files.
  *
  * PROPS
- *   notes           {array}    Full notes list (newest first).
- *   labels          {array}    All note labels (unsorted; sorted here).
- *   labelsError     {object|null} The labels fetch error, if any (usually
- *                              means migration 008 hasn't been run).
- *   onAddBulk       {function} (contents: string[], extraFields?) -> Promise;
- *                              creates one note per already-split topic string.
- *   onUpdate        {function} (id, fields) -> Promise; used by autosave
- *                              while the editor overlay is open.
- *   onDelete        {function} (id) -> Promise.
- *   onConvert       {function} (note) -> Promise<task>; creates a task from
- *                              this note and links it.
- *   onCreateLabel   {function} (name) -> Promise<label>; reuses a same-named
- *                              label instead of duplicating it.
- *   onRenameLabel   {function} (id, name) -> Promise<label>.
- *   onDeleteLabel   {function} (id) -> Promise; also strips it from notes.
- *   onSetNoteLabels {function} (noteId, labelIds[]) -> Promise<note>.
- *   onClose         {function} () -> void.
+ *   notes, labels, labelsError                 data (useDayForgeData)
+ *   onAddBulk(items, extra)                    create notes ({title, content} or text)
+ *   onUpdate(id, fields, {touch})              change a note
+ *   onDelete(id) / onDeleteMany(ids)           delete for good (Trash)
+ *   onArchive(id, archived), onTrash(id), onRestore(id), onCopy(note)
+ *   onConvert(note)                            make a task from it
+ *   onCreateLabel(name), onRenameLabel(id, name), onDeleteLabel(id), onSetNoteLabels(id, ids)
+ *   quickOpen {nonce, mode} | null             open straight to the editor
+ *   onClose()                                  back to the planner
  *
- * LABELS (v17)
- *   Per the user's choices: a note can carry SEVERAL labels (Keep-style,
- *   not one-folder-per-note); browsing is by FILTER CHIPS; labels are
- *   assigned with a PICKER (not by typing #tags in the text).
- *   - Filter order: search -> converted toggle -> active label chip.
- *   - Chip counts respect the converted toggle but NOT the search text, so
- *     counts don't jump around while typing (same reasoning as the
- *     converted count below).
- *   - While a label chip is active, notes added from the capture box get
- *     that label automatically (and a hint line says so) — otherwise a
- *     new note would vanish from the filtered list the moment it's added.
- *   - A note whose label picker is open stays visible even if un-ticking
- *     removes it from the active filter, so the picker doesn't disappear
- *     mid-tap; it drops out once the picker closes.
- *   - Label toggles show instantly (optimistic `pendingLabels`) and are
- *     computed from the latest pending set, so quick successive taps on
- *     the same note build on each other instead of overwriting.
- *   - Tapping a label pill on a card jumps the filter to that label.
- *   - If the active label is deleted (here or on another device), the
- *     filter falls back to All.
- *   - The "Labels" button sits beside search (not at the end of the chip
- *     row) because the chip row scrolls sideways and hid it on phones.
- *   TODO: remember the last-used filter per device (localStorage) if the
- *   user wants Notes to reopen on the same label.
- *
- * NOTE EDITOR OVERLAY (v6)
- *   Editing no longer happens inline in the list (a small 3-row textarea
- *   squeezed into the same card, which — especially with the on-screen
- *   keyboard covering roughly half a phone screen — left almost nothing
- *   visible of a note with more than a couple of lines). Tapping a note now
- *   opens a SEPARATE full-screen overlay (its own fixed-position layer, on
- *   top of the already-full-screen NotesPanel) with the textarea filling
- *   essentially the whole remaining screen height above the keyboard.
- *   Changes autosave (useAutosave, same pattern as TaskModal) rather than
- *   requiring an explicit Save — "Done" just flushes any pending save and
- *   closes back to the compact list.
+ * EDGE CASES
+ *   - While a label view is shown, new notes get that label; a deleted
+ *     label's view falls back to Notes.
+ *   - A note whose label menu is open stays visible even if un-ticking
+ *     removes it from the view, until the menu closes.
+ *   - Label toggles show instantly (pendingLabels) and build on each other.
+ *   - Before migration 010 is applied, saving titles/archive/trash fails
+ *     with a message naming the update to run.
+ *   - Layout (grid/list) and the side menu's size are remembered per device;
+ *     storage blocked = defaults.
  *
  * REVISION HISTORY
- *   v1 (initial build) — capture, list, convert/edit/delete, showed the
- *       em-dash "—)" as the documented separator, and errors from any
- *       action were silently swallowed.
- *   v2 — surfaced errors from every action instead of failing silently;
- *       corrected the documented separator to the literal "--)".
- *   v3 — added created/edited timestamps to each note card.
- *   v4 — added a per-note "Photos ▾" toggle mounting ImageAttachments.jsx,
- *       lazily, only once expanded.
- *   v5 — renamed to FileAttachments.jsx/"Files ▾" for the broadened
- *       any-file-type scope; capture textarea auto-fills today's date on
- *       focus when empty; modal goes full-screen on mobile.
- *   v6 (this version), per user feedback with screenshots showing every
- *       note fully expanded in the list AND a cramped 3-line inline edit
- *       box fighting the on-screen keyboard for space:
- *     - List cards now show a capped preview (MAX_PREVIEW_BULLETS lines)
- *       with a "+N more…" indicator instead of the full content, so
- *       browsing many/long notes stays compact and scannable.
- *     - Editing moved out of the inline card entirely into the dedicated
- *       full-screen NOTE EDITOR OVERLAY described above.
- *     - Fixed the panel header (title/close button) rendering clipped
- *       under the status bar/notch on some phones — the modal's full-
- *       screen container now uses `pt-[max(1.25rem,env(safe-area-inset-
- *       top))]` instead of uniform padding, matching the same fix already
- *       applied to the Dashboard's own header.
- *   v7 (this version) — added applyBulletAutoContinue (lib/notesParsing.js)
- *       as an onKeyDown handler on both the capture textarea and the
- *       full-screen editor's textarea: pressing Enter after a "-" or "*"
- *       line auto-continues with "* ", and a blank line (or an unfilled
- *       bullet marker left empty) starts a fresh "- " topic — a direct
- *       typing-shortcut request matching the exact convention visible in
- *       the user's own note-taking screenshots.
- *   v8 (this version) — added note colors (lib/noteColors.js — a "Color"
- *       toggle per note revealing a swatch picker, applied to the same
- *       stripe-accent visual language used everywhere else in the app, not
- *       a full colored-card background) and a plain client-side search box
- *       filtering notes by raw content substring match.
- *   v9 (this version), per user feedback that the stripe-only accent was
- *       too subtle — added a transparent background wash of the chosen
- *       color across the whole card (see lib/noteColors.js's hexToRgba and
- *       its updated design-rationale header), layered over the existing
- *       beveled gradient rather than replacing it, so cards keep their
- *       depth while reading as clearly color-tagged when scanning the list.
- *   v10 — topic and bullet text in the list preview now run through
- *       lib/linkify.jsx, rendering any URL as a real clickable link.
- *   v11 — added note pinning (separate from the unrelated "pinned
- *       reminders" task feature) and an Edit icon button in the card's
- *       top-right corner, initially grouped right next to a Pin icon.
- *   v12 — separated Pin/Edit into two absolutely-positioned elements
- *       (Edit top-right corner, Pin top-center) after they felt too
- *       clustered together grouped in one spot; icons went text-lg on
- *       mobile for bigger touch targets.
- *   v13 (this version), per further feedback:
- *     - Reverted the absolute-positioning layout — icons are back inline
- *       in the same flex row as the topic text (simpler, and reads better
- *       per the user than icons floating above/around it). The pt-10
- *       flow-clearance hack from v12 is gone since it's no longer needed.
- *     - Both icons now rest dim (muted color, 40% opacity) until they
- *       reflect an ACTIVE state: Pin turns ember/full-opacity when the
- *       note is actually pinned; Edit turns ember/full-opacity only while
- *       this note is the one open in the editor overlay
- *       (editingId === note.id).
- *     - Capture box's date auto-fill now appends a colon ("Sep 20,
- *       2026:") — see lib/notesParsing.js v4 for the paired change that
- *       makes a colon-ending line auto-start "- " on the next Enter.
- *   v14 (this version), per further feedback:
- *     - Header row rebuilt as a 3-column CSS grid (1fr auto 1fr) instead
- *       of flexbox, so Pin (the middle column) sits at the row's true
- *       horizontal center regardless of topic length, while Edit
- *       (justify-self-end in its own column) still lands in the same
- *       visual top-right corner as before.
- *     - The capture box's date auto-fill no longer appends a trailing
- *       newline after the colon — the cursor now lands right after
- *       "Sep 20, 2026:" on the SAME line, so a title can be typed inline
- *       there before the writer presses Enter themselves.
- *   v15 (this version) — the outline typing shortcut was fully rewritten
- *       in lib/notesParsing.js v6 to a stateful, multi-skip model (2 skips
- *       to escalate dash->star, 1 skip to hold star, 2 skips to drop back
- *       to dash, 3 skips from anywhere for a new "--)" topic) — see that
- *       file's header for the full rule set. This file now owns two
- *       independent skip-state refs (draftSkipStateRef, editSkipStateRef —
- *       one per textarea, since a skip streak must never leak between the
- *       capture box and the note editor) and resets them at the right
- *       moments: the editor's ref resets whenever `editingId` changes (a
- *       different note opened), and the capture box's ref resets both when
- *       the date auto-fill starts a fresh session and after a successful
- *       Add clears the box. Also updated the on-screen tip text, which
- *       described the old single-skip behavior.
- *   v16 (this version) — per further correction, level-switching moved
- *       entirely off Enter and onto a NEW Space-key gesture (two
- *       consecutive spaces on a bare "-"/"*" flips it — see
- *       lib/notesParsing.js v7's applySpaceFlip). Enter's own rules
- *       simplified to match: 1 skip just holds the current bare line's
- *       level, 2 skips (not 3) trigger the "--) " topic separator. Added
- *       two more refs (draftSpaceStateRef, editSpaceStateRef) alongside
- *       the existing Enter-skip refs, reset at the same moments (note
- *       switched, capture session started/cleared). Both onKeyDown
- *       handlers now call applyBulletAutoContinue AND applySpaceFlip
- *       together — safe to call both unconditionally since each ignores
- *       keys it doesn't care about (mutually exclusive on e.key).
- *   v17 (this version) — added note LABELS (categories), per user request
- *       for a way to sort notes: filter chips, label pills on cards, a
- *       Labels picker on each card and in the editor overlay, a Manage
- *       labels panel, and new captures inheriting the active label. See
- *       LABELS above, components/NoteLabelControls.jsx, lib/noteLabels.js,
- *       and supabase/migrations/008_note_labels.sql.
- *   v18 (2026-12-09) — quick note on open + safer autosave:
- *       - `quickOpen` prop ({ nonce, mode }): Dashboard asks the panel to go
- *         straight to the editor (see lib/quickNote.js for the rule). The
- *         editor can now hold a NEW note (editingId === NEW_NOTE_ID): no
- *         row is created until something is typed beyond the date line, so
- *         opening and closing the app leaves no empty notes behind. The
- *         first save creates the note; later saves update it.
- *       - Autosave: saves the moment the app is hidden or closed and
- *         retries on return (hooks/useAutosave.js v2). An `editSession`
- *         counter is the hook's resetKey, so opening a note no longer
- *         re-saves it unchanged (which bumped its "Edited" time).
- *       - Draft backup: while there is unsaved text, a copy is kept on the
- *         device (DRAFT_KEY). If the phone kills the app mid-save or the
- *         connection is down, the text comes back the next time that note
- *         (or a new note) opens, and is saved then.
- *       - Done no longer closes on a failed save the first time: it says
- *         so, keeps the text on the device, and a second Done closes.
+ *   v1-v5 — capture box, list, convert/edit/delete, timestamps, files,
+ *       full-screen modal on phones.
+ *   v6 — compact previews; editing moved to a full-screen editor overlay.
+ *   v7, v15, v16 — outline typing shortcuts (Enter continuation, skips,
+ *       space-space level flip; see lib/notesParsing.js).
+ *   v8, v9 — note colors (stripe, then a transparent wash) and search.
+ *   v10 — links in notes are clickable.
+ *   v11-v14 — pinning; pin/edit icon placement iterations; date title with
+ *       a colon in the capture box.
+ *   v17 — labels: filter chips, pills, picker, Manage labels.
+ *   v18 (2026-12-09) — quick note on open, new-note editor, safer autosave,
+ *       on-device draft backup, Done warns on a failed save.
+ *   v19 (2026-12-09) — rebuilt as a Keep-style Notes screen (see WHAT'S ON
+ *       IT): Title + note fields, Archive and Trash with Undo, grid/list
+ *       toggle, side menu, full-card pastel colors, hover toolbars, Edit
+ *       labels dialog. The capture box, filter chips and Manage labels panel
+ *       are replaced by the composer, the side menu and Edit labels
+ *       (NoteLabelControls.jsx removed). Pin and color changes no longer
+ *       count as editing a note.
  * =============================================================================
  */
 
-import { useEffect, useRef, useState } from 'react'
-import { splitIntoTopics, parseNoteDisplay, applyBulletAutoContinue, applySpaceFlip } from '../lib/notesParsing'
-import { NOTE_COLORS, getNoteColorHex, hexToRgba } from '../lib/noteColors'
-import { linkifyText } from '../lib/linkify'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { applyBulletAutoContinue, applySpaceFlip } from '../lib/notesParsing'
 import { useAutosave } from '../hooks/useAutosave'
 import { pickNoteToReopen } from '../lib/quickNote'
-import FileAttachments from './FileAttachments'
-import { NoteLabelPicker, NoteLabelManager, pillClass } from './NoteLabelControls'
 import {
-  ALL_FILTER,
+  getNoteFields,
+  splitLegacyContent,
+  noteSearchText,
+  splitIntoNotes,
+  hasTopicSeparator,
+  isTrashed,
+  isArchived,
+  isActiveNote,
+  TRASH_DAYS,
+} from '../lib/noteFields'
+import { columnCount, distribute, estimateCardHeight, CARD_WIDTH, GAP, PHONE_GAP } from '../lib/masonry'
+import {
   UNLABELED_FILTER,
   sortLabels,
   getNoteLabelIds,
@@ -226,16 +106,28 @@ import {
   countNotesByFilter,
   isMissingLabelSchemaError,
 } from '../lib/noteLabels'
+import Icon from './notes/icons'
+import NoteCard from './notes/NoteCard'
+import NoteEditor from './notes/NoteEditor'
+import NotesSidebar, { ForgeMark } from './notes/NotesSidebar'
+import { Popover, ColorPalette, LabelMenu, MenuList } from './notes/Popovers'
+import { ConfirmDialog, EditLabelsDialog, Snackbar } from './notes/Dialogs'
 
-const MAX_PREVIEW_BULLETS = 3 // how many bullet lines a collapsed list card shows before "+N more"
-const NOTE_COLOR_WASH_ALPHA = 0.16 // transparent background tint strength — "noticeable but not overbearing"
-
-// Today's date as a compact label for the auto-filled capture line, e.g.
-// "Aug 11, 2026" — matches the format used elsewhere for note timestamps.
 // editingId value while the editor holds a note that isn't in the database yet (v18).
 const NEW_NOTE_ID = '__new__'
-// localStorage: { id, content, at } — unsaved editor text, kept until it's saved (v18).
+// localStorage: { id, title, content, at } — unsaved editor text, kept until saved (v18; title since v19).
 const DRAFT_KEY = 'dayforge-note-draft'
+const LAYOUT_KEY = 'dayforge-notes-layout' // 'grid' | 'list'
+const SIDEBAR_KEY = 'dayforge-notes-sidebar' // 'expanded' | 'rail'
+
+/** Reads a per-device preference (null when unset or storage is blocked). */
+function readPref(key) {
+  try { return localStorage.getItem(key) } catch { return null }
+}
+/** Stores a per-device preference (ignored when storage is blocked). */
+function writePref(key, value) {
+  try { localStorage.setItem(key, value) } catch { /* storage blocked: the choice lasts this visit only */ }
+}
 
 /** Reads the device's unsaved-draft backup, or null. */
 function readDraftBackup() {
@@ -253,24 +145,47 @@ function writeDraftBackup(draft) {
     else localStorage.removeItem(DRAFT_KEY)
   } catch { /* storage blocked: autosave still runs */ }
 }
-
-function todayDateLabel() {
-  return new Date().toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
+/** A backup's title and text (v18 backups have no title: first line is it). */
+function backupFields(backup) {
+  return 'title' in backup ? { title: backup.title || '', body: backup.content } : splitLegacyContent(backup.content)
 }
 
-// Formats an ISO timestamp for display, e.g. "Aug 11, 3:42 PM" — omits the
-// year when it's the current year (the common case) to keep it compact,
-// includes it otherwise so an old note's date is still unambiguous.
-function formatTimestamp(iso) {
-  const d = new Date(iso)
-  const includeYear = d.getFullYear() !== new Date().getFullYear()
-  return d.toLocaleString(undefined, {
-    month: 'short',
-    day: 'numeric',
-    year: includeYear ? 'numeric' : undefined,
-    hour: 'numeric',
-    minute: '2-digit',
-  })
+/** Today's date as a note title start, e.g. "Dec 9, 2026: ". */
+function todayTitle() {
+  return new Date().toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) + ': '
+}
+
+/** True while a CSS media query matches (updates live). */
+function useMedia(query) {
+  const [matches, setMatches] = useState(() => typeof window !== 'undefined' && window.matchMedia(query).matches)
+  useEffect(() => {
+    const mq = window.matchMedia(query)
+    const on = () => setMatches(mq.matches)
+    on()
+    mq.addEventListener('change', on)
+    return () => mq.removeEventListener('change', on)
+  }, [query])
+  return matches
+}
+
+/** Width of an element in px, kept current with a ResizeObserver. */
+function useWidth(ref) {
+  const [width, setWidth] = useState(0)
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return undefined
+    const ro = new ResizeObserver(() => setWidth(el.clientWidth))
+    ro.observe(el)
+    setWidth(el.clientWidth)
+    return () => ro.disconnect()
+  }, [ref])
+  return width
+}
+
+/** True when a save failed because migration 010's columns aren't there yet. */
+function isMissingNotesColumnsError(err) {
+  const msg = (err?.message || '') + ' ' + (err?.details || '')
+  return err?.code === 'PGRST204' || /(title|archived|trashed_at)/i.test(msg) && /column/i.test(msg)
 }
 
 export default function NotesPanel({
@@ -280,6 +195,11 @@ export default function NotesPanel({
   onAddBulk,
   onUpdate,
   onDelete,
+  onDeleteMany,
+  onArchive,
+  onTrash,
+  onRestore,
+  onCopy,
   onConvert,
   onCreateLabel,
   onRenameLabel,
@@ -288,161 +208,250 @@ export default function NotesPanel({
   quickOpen = null,
   onClose,
 }) {
-  const [draft, setDraft] = useState('')
-  const draftRef = useRef(null)
-  const [busy, setBusy] = useState(false)
-  const [showConverted, setShowConverted] = useState(false)
-  const [editingId, setEditingId] = useState(null)
-  const [editText, setEditText] = useState('')
-  // Counts editor openings (v18). It's useAutosave's resetKey: each opening
-  // starts with "what's on screen is what's saved". Deliberately NOT the
-  // note id, which changes when a new note gets created mid-typing.
-  const [editSession, setEditSession] = useState(0)
-  const editingIdRef = useRef(null) // always-current editingId for the save function
-  const editorRef = useRef(null) // the editor overlay's textarea
-  const newNoteStartTextRef = useRef('') // what a new note opened with (the date line); typing beyond it makes it worth saving
-  const sessionCounterRef = useRef(0) // source of editSession numbers
-  const pendingRestoreRef = useRef(null) // { session, text }: backed-up text to put in the editor right after THAT opening
-  const doneFailedOnceRef = useRef(false) // Done already warned about a failed save
-  const [error, setError] = useState('')
-  const [expandedFilesId, setExpandedFilesId] = useState(null) // note id whose Files section is expanded, if any
-  const [colorPickerId, setColorPickerId] = useState(null) // note id whose color swatch picker is open
-  const [search, setSearch] = useState('')
+  // ---- Screen layout ----
+  const narrow = useMedia('(max-width: 639px)') // phone layout
+  const wide = useMedia('(min-width: 768px)') // room for a side menu next to the notes
+  const canHover = useMedia('(hover: hover) and (pointer: fine)')
+  const [layout, setLayout] = useState(() => (readPref(LAYOUT_KEY) === 'list' ? 'list' : 'grid'))
+  const [sidebarPref, setSidebarPref] = useState(() => readPref(SIDEBAR_KEY))
+  const [drawerOpen, setDrawerOpen] = useState(false)
+  const sidebarMode = !wide ? 'drawer' : (sidebarPref || (window.innerWidth >= 1024 ? 'expanded' : 'rail'))
+  const gridRef = useRef(null)
+  const gridWidth = useWidth(gridRef)
 
-  // ---- Label state (see LABELS in the header) ----
-  const [activeFilter, setActiveFilter] = useState(ALL_FILTER) // ALL_FILTER, UNLABELED_FILTER, or a label id
-  const [labelPickerId, setLabelPickerId] = useState(null) // note id whose Labels picker is open on its card
-  const [manageLabelsOpen, setManageLabelsOpen] = useState(false) // "Manage labels" panel visible
-  const [editorLabelsOpen, setEditorLabelsOpen] = useState(false) // Labels picker visible inside the editor overlay
-  // Optimistic label sets for notes with a save in flight: { [noteId]: labelIds[] }.
-  // The ref is read synchronously when computing the next toggle (so rapid
-  // taps build on each other); the state copy only exists to re-render.
+  // ---- What's shown ----
+  const [view, setView] = useState('notes') // 'notes' | 'archive' | 'trash' | 'unlabeled' | label id
+  const [search, setSearch] = useState('')
+  const [showConverted, setShowConverted] = useState(false)
+
+  // ---- Menus, dialogs, messages ----
+  const [menu, setMenu] = useState(null) // card menu: { kind: 'color'|'label'|'more', noteId, anchor }
+  const [confirm, setConfirm] = useState(null) // { message, confirmLabel, onConfirm }
+  const [editLabelsOpen, setEditLabelsOpen] = useState(false)
+  const [snack, setSnack] = useState(null) // { id, text, undo? }
+  const [error, setError] = useState('') // shown in the open note
+
+  // ---- Editor (v18 mechanics, title added in v19) ----
+  const [editingId, setEditingId] = useState(null)
+  const [editTitle, setEditTitle] = useState('')
+  const [editBody, setEditBody] = useState('')
+  const [editSession, setEditSession] = useState(0) // useAutosave resetKey: counts openings
+  const [placement, setPlacement] = useState('modal') // 'inline' (composer) | 'modal'; phones always full screen
+  const [newExtras, setNewExtras] = useState({ color: null, pinned: false, label_ids: [] }) // tools used on an unsaved new note
+  const newExtrasRef = useRef(newExtras)
+  const editingIdRef = useRef(null)
+  const titleRef = useRef(null)
+  const bodyRef = useRef(null)
+  const newStartTitleRef = useRef('') // the date title a new note opened with
+  const sessionCounterRef = useRef(0)
+  const pendingRestoreRef = useRef(null) // { session, title, body }: backed-up text for THAT opening
+  const doneFailedOnceRef = useRef(false)
+  const editSkipStateRef = useRef({ streak: 0 }) // Enter-skip streak (lib/notesParsing.js)
+  const editSpaceStateRef = useRef(0) // space-space streak
+
+  // ---- Labels (v17 optimistic updates) ----
   const pendingLabelsRef = useRef({})
   const [pendingLabels, setPendingLabels] = useState({})
-
   const sortedLabels = sortLabels(labels)
   const liveIdSet = new Set(labels.map((l) => l.id))
-  const activeLabel = labels.find((l) => l.id === activeFilter) || null // the label object when a label chip is active
+  const activeLabel = labels.find((l) => l.id === view) || null
 
-  // A deleted label can't stay selected as the filter (it would show an
-  // empty list with no chip highlighted) — fall back to All.
+  // A deleted label can't stay the current view.
   useEffect(() => {
-    if (activeFilter !== ALL_FILTER && activeFilter !== UNLABELED_FILTER && !liveIdSet.has(activeFilter)) {
-      setActiveFilter(ALL_FILTER)
-    }
-  }, [activeFilter, labels]) // eslint-disable-line react-hooks/exhaustive-deps -- liveIdSet is derived from labels
+    if (!['notes', 'archive', 'trash', UNLABELED_FILTER].includes(view) && !liveIdSet.has(view)) setView('notes')
+  }, [view, labels]) // eslint-disable-line react-hooks/exhaustive-deps -- liveIdSet is derived from labels
 
-  // Skip-tracking state for the ENTER-key outline shortcut (see
-  // lib/notesParsing.js's applyBulletAutoContinue/computeBulletContinuation)
-  // — TWO independent refs, one per textarea, since the capture box and
-  // the note editor are separate typing sessions that must not share a
-  // skip streak. Plain refs (not React state) since updating on every
-  // keystroke as state would trigger a re-render each time for no visual
-  // benefit — these counters have no direct UI representation of their own.
-  const draftSkipStateRef = useRef({ streak: 0 })
-  const editSkipStateRef = useRef({ streak: 0 })
-
-  // Separate tracking for the SPACE-key level-flip shortcut (see
-  // applySpaceFlip) — a plain number (consecutive space-press count), also
-  // one per textarea for the same reason as the Enter refs above.
-  const draftSpaceStateRef = useRef(0)
-  const editSpaceStateRef = useRef(0)
-
-  // Reset the editor's Enter/Space streaks whenever a DIFFERENT note starts
-  // being edited (or the editor closes) — a streak from the previously-open
-  // note must not carry over and affect a freshly-opened one.
+  // A different note opening starts fresh typing streaks.
   useEffect(() => {
     editSkipStateRef.current = { streak: 0 }
     editSpaceStateRef.current = 0
-    setEditorLabelsOpen(false) // each opened note starts with its label picker collapsed
   }, [editingId])
 
-  // Search applies first (against the raw content — matches whatever the
-  // user actually typed, not just the parsed topic), then the
-  // showConverted toggle narrows further. convertedCount below is
-  // deliberately computed from the FULL notes list (unaffected by an
-  // active search), so the "Show N converted" toggle's count stays stable
-  // while someone is searching rather than jumping around as they type.
-  const searchLower = search.trim().toLowerCase()
-  const searchMatched = searchLower
-    ? notes.filter((n) => n.content.toLowerCase().includes(searchLower))
-    : notes
-  const convertedFiltered = showConverted ? searchMatched : searchMatched.filter((n) => !n.converted)
-  // Label filter last. The note whose picker is open is kept regardless,
-  // so un-ticking the active label doesn't yank the picker away mid-tap.
-  const visibleNotes = convertedFiltered.filter(
-    (n) => n.id === labelPickerId || noteMatchesFilter(withPendingLabels(n), activeFilter, liveIdSet)
-  )
-  // Chip counts: respect the converted toggle, ignore the search text (see
-  // LABELS in the header). The Manage panel counts EVERY note instead,
-  // since deleting a label affects converted notes too.
-  const chipCounts = countNotesByFilter(
-    (showConverted ? notes : notes.filter((n) => !n.converted)).map(withPendingLabels),
-    liveIdSet
-  )
-  const allNoteCounts = countNotesByFilter(notes.map(withPendingLabels), liveIdSet)
-  // Pinned notes float to the top of the list. Array.prototype.sort is
-  // stable (guaranteed since ES2019, true in every current browser), so
-  // this only reorders by pinned-status and otherwise preserves each
-  // group's existing relative order (already newest-first from the fetch
-  // in useDayForgeData) — i.e. "pinned notes, newest first" then
-  // "everything else, newest first", not a full re-sort that would
-  // scramble recency within each group.
-  const sortedVisibleNotes = [...visibleNotes].sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0))
-
-  async function handleTogglePin(note) {
-    try {
-      await onUpdate(note.id, { pinned: !note.pinned })
-    } catch (err) {
-      setError('Could not ' + (note.pinned ? 'unpin' : 'pin') + ': ' + (err.message || 'unknown error'))
-    }
-  }
-  const convertedCount = notes.filter((n) => n.converted).length
-
-  // ---- Label handlers ----
-
-  /**
-   * A note with its optimistic (not-yet-saved) label set applied, if any.
-   * Function declaration (hoisted) because the filtering above uses it.
-   * @param {object} note
-   * @returns {object} the same note, or a shallow copy with label_ids replaced.
-   */
+  /** A note with its not-yet-saved label set applied. */
   function withPendingLabels(note) {
     const pending = pendingLabels[note.id]
     return pending ? { ...note, label_ids: pending } : note
   }
 
-  /**
-   * Shows a label-related failure in the panel's error line. When the cause
-   * is the database not having the labels table/column yet, says exactly
-   * that instead of the raw database message.
-   * @param {string} action - e.g. 'create the label'.
-   * @param {Error} err
-   */
-  function reportLabelError(action, err) {
-    setError(
-      isMissingLabelSchemaError(err)
-        ? 'Labels need a one-time database update first (migration 008 in Supabase).'
-        : `Could not ${action}: ${err?.message || 'unknown error'}`
-    )
+  /** Shows a message at the bottom of the screen. */
+  function showSnack(text, undo) {
+    setSnack({ id: Date.now() + Math.random(), text, undo })
   }
 
-  /**
-   * Saves a note's new label set, showing it immediately (optimistic) and
-   * rolling back the display if the save fails.
-   * @param {string} noteId
-   * @param {string[]} nextIds - the complete new label set.
-   */
+  /** Reports a failed action, naming a missing database update when that's the cause. */
+  function reportError(action, err) {
+    const msg = isMissingLabelSchemaError(err)
+      ? 'Labels need a one-time database update first (migration 008 in Supabase).'
+      : isMissingNotesColumnsError(err)
+      ? 'This needs a one-time database update first (migration 010 in Supabase).'
+      : `Could not ${action}: ${err?.message || 'unknown error'}`
+    if (editingIdRef.current) setError(msg)
+    showSnack(msg)
+  }
+
+  // ---- Which notes show ----
+  const fieldsById = useMemo(() => {
+    const m = new Map()
+    for (const n of notes) m.set(n.id, getNoteFields(n))
+    return m
+  }, [notes])
+  const searchLower = search.trim().toLowerCase()
+  const inLabelViews = view === 'notes' || view === UNLABELED_FILTER || !!activeLabel
+  const convertedCount = notes.filter((n) => isActiveNote(n) && n.converted).length
+
+  const visible = notes.filter((n) => {
+    if (n.id === editingId && placement === 'inline' && !narrow) return false // it's in the composer
+    if (view === 'trash') { if (!isTrashed(n)) return false }
+    else if (view === 'archive') { if (!isArchived(n)) return false }
+    else {
+      if (!isActiveNote(n)) return false
+      if (n.converted && !showConverted) return false
+      const keep = menu && menu.kind === 'label' && menu.noteId === n.id
+      if (view !== 'notes' && !keep && !noteMatchesFilter(withPendingLabels(n), view, liveIdSet)) return false
+    }
+    return !searchLower || noteSearchText(n).includes(searchLower)
+  })
+  if (view === 'trash') visible.sort((a, b) => Date.parse(b.trashed_at) - Date.parse(a.trashed_at))
+  const pinned = inLabelViews ? visible.filter((n) => n.pinned) : []
+  const others = inLabelViews ? visible.filter((n) => !n.pinned) : visible
+  const activeCounts = countNotesByFilter(notes.filter(isActiveNote).map(withPendingLabels), liveIdSet)
+  const showUnlabeled = labels.length > 0 && (activeCounts.unlabeled > 0 || view === UNLABELED_FILTER)
+
+  // ---- Masonry columns ----
+  const cols = columnCount(gridWidth || 600, narrow, layout)
+  const cardWidth = layout === 'list'
+    ? Math.min(600, gridWidth || 600)
+    : narrow
+    ? Math.floor(((gridWidth || 360) - PHONE_GAP) / 2)
+    : CARD_WIDTH
+  const gap = narrow ? PHONE_GAP : GAP
+  const heightOf = (n) => {
+    const f = fieldsById.get(n.id) || { title: '', body: '' }
+    return estimateCardHeight({ title: f.title, body: f.body, chips: (n.label_ids || []).length + (n.converted ? 1 : 0) }, cardWidth)
+  }
+
+  // ---- Note actions ----
+
+  /** Pin/unpin (pinning an archived note brings it back to Notes). */
+  async function handleTogglePin(note) {
+    const fields = note.pinned ? { pinned: false } : { pinned: true, ...(note.archived ? { archived: false } : {}) }
+    try {
+      await onUpdate(note.id, fields, { touch: false })
+    } catch (err) {
+      reportError(note.pinned ? 'unpin' : 'pin', err)
+    }
+  }
+
+  /** Sets a note's color ('default' clears it). */
+  async function handleSetColor(note, key) {
+    try {
+      await onUpdate(note.id, { color: key === 'default' ? null : key }, { touch: false })
+    } catch (err) {
+      reportError('set the color', err)
+    }
+  }
+
+  /** Archive/unarchive with Undo (Undo also restores the pin). */
+  async function handleArchive(note, archived) {
+    const before = { archived: !!note.archived, pinned: !!note.pinned }
+    try {
+      await onArchive(note.id, archived)
+      showSnack(archived ? 'Note archived' : 'Note unarchived', () =>
+        onUpdate(note.id, before, { touch: false }).catch((err) => reportError('undo', err)))
+    } catch (err) {
+      reportError(archived ? 'archive the note' : 'unarchive the note', err)
+    }
+  }
+
+  /** Move to Trash with Undo. */
+  async function handleTrash(note) {
+    const before = { trashed_at: null, pinned: !!note.pinned }
+    try {
+      await onTrash(note.id)
+      showSnack('Note moved to Trash', () => onUpdate(note.id, before, { touch: false }).catch((err) => reportError('undo', err)))
+    } catch (err) {
+      reportError('delete the note', err)
+    }
+  }
+
+  /** Take out of Trash with Undo (Undo puts back the original Trash date). */
+  async function handleRestore(note) {
+    const before = { trashed_at: note.trashed_at }
+    try {
+      await onRestore(note.id)
+      showSnack('Note restored', () => onUpdate(note.id, before, { touch: false }).catch((err) => reportError('undo', err)))
+    } catch (err) {
+      reportError('restore the note', err)
+    }
+  }
+
+  /** Delete forever, after asking. */
+  function askDeleteForever(note, after) {
+    setConfirm({
+      message: 'Delete note forever? This can’t be undone.',
+      confirmLabel: 'Delete',
+      onConfirm: async () => {
+        setConfirm(null)
+        try {
+          await onDelete(note.id)
+          if (after) after()
+        } catch (err) {
+          reportError('delete the note', err)
+        }
+      },
+    })
+  }
+
+  /** Empty trash, after asking. */
+  function askEmptyTrash() {
+    const ids = notes.filter(isTrashed).map((n) => n.id)
+    if (!ids.length) return
+    setConfirm({
+      message: `Empty Trash? All ${ids.length} note${ids.length === 1 ? '' : 's'} in Trash will be permanently deleted.`,
+      confirmLabel: 'Empty Trash',
+      onConfirm: async () => {
+        setConfirm(null)
+        try {
+          await onDeleteMany(ids)
+        } catch (err) {
+          reportError('empty the Trash', err)
+        }
+      },
+    })
+  }
+
+  /** Make a copy. */
+  async function handleCopy(note) {
+    try {
+      await onCopy(note)
+      showSnack('Note copied')
+    } catch (err) {
+      reportError('copy the note', err)
+    }
+  }
+
+  /** Convert to task (lands in the tray). */
+  async function handleConvert(note) {
+    try {
+      await onConvert(note)
+      showSnack('Added to your tray as a task')
+    } catch (err) {
+      reportError('convert to a task', err)
+    }
+  }
+
+  // ---- Label actions (v17) ----
+
+  /** Saves a note's new label set, shown immediately and rolled back on failure. */
   async function saveNoteLabels(noteId, nextIds) {
     pendingLabelsRef.current = { ...pendingLabelsRef.current, [noteId]: nextIds }
     setPendingLabels(pendingLabelsRef.current)
     try {
       await onSetNoteLabels(noteId, nextIds)
     } catch (err) {
-      reportLabelError('update labels', err)
+      reportError('update labels', err)
     } finally {
-      // Only clear if no newer toggle replaced this set while it was saving;
-      // otherwise that newer save will clear it when it settles.
+      // Only clear if no newer toggle replaced this set while it saved.
       if (pendingLabelsRef.current[noteId] === nextIds) {
         const { [noteId]: _done, ...rest } = pendingLabelsRef.current // eslint-disable-line no-unused-vars
         pendingLabelsRef.current = rest
@@ -451,92 +460,44 @@ export default function NotesPanel({
     }
   }
 
-  /**
-   * Adds or removes one label on a note, building on any in-flight change
-   * so quick successive taps don't overwrite each other.
-   * TODO: if two saves for the same note ever complete out of order, the
-   * older response could briefly win in local state until the next refresh;
-   * acceptable for a single-user app on one connection.
-   * @param {object} note
-   * @param {string} labelId
-   */
+  /** Adds or removes one label on a note (building on any in-flight change). */
   function handleToggleNoteLabel(note, labelId) {
     const base = pendingLabelsRef.current[note.id] ?? getNoteLabelIds(note)
     saveNoteLabels(note.id, toggleLabelId(base, labelId, liveIdSet))
   }
 
-  /**
-   * Creates a label from the picker's text box (or reuses a same-named
-   * one) and makes sure THIS note carries it.
-   * @param {object} note
-   * @param {string} name - already cleaned by the picker.
-   */
+  /** Creates a label (or reuses a same-named one) and puts it on the note. */
   async function handleCreateAndApply(note, name) {
-    const label = await onCreateLabel(name) // throws -> the picker reports it
-    const base = pendingLabelsRef.current[note.id] ?? getNoteLabelIds(note)
-    if (base.includes(label.id)) return // reused an existing label the note already has
-    // The new label isn't in this render's liveIdSet yet, so add it before
-    // toggling (toggleLabelId drops ids it doesn't consider live).
-    const live = new Set([...liveIdSet, label.id])
-    await saveNoteLabels(note.id, toggleLabelId(base, label.id, live))
-  }
-
-  async function handleSetColor(note, colorKey) {
-    setColorPickerId(null)
+    let label
     try {
-      await onUpdate(note.id, { color: colorKey === 'default' ? null : colorKey })
+      label = await onCreateLabel(name)
     } catch (err) {
-      setError('Could not set color: ' + (err.message || 'unknown error'))
+      reportError('create the label', err)
+      return
     }
+    const base = pendingLabelsRef.current[note.id] ?? getNoteLabelIds(note)
+    if (base.includes(label.id)) return
+    await saveNoteLabels(note.id, toggleLabelId(base, label.id, new Set([...liveIdSet, label.id])))
   }
 
-  /**
-   * Auto-fills today's date as the first line, but ONLY when the box is
-   * still empty. The trailing colon ("Sep 20, 2026:") is a visual cue that
-   * this line is the title — functionally, any first line (colon or not)
-   * gets the "- " continuation on Enter per computeBulletContinuation()'s
-   * rule 1 (see lib/notesParsing.js). Cursor is placed right after the
-   * colon, ON THE SAME LINE (not a newline after it) — this lets the
-   * writer optionally extend the title inline (e.g. "Sep 20, 2026: Grocery
-   * Run") before pressing Enter themselves. Also resets the capture box's
-   * skip-tracking state, since auto-filling counts as starting a fresh
-   * typing session.
-   */
-  function handleCaptureFocus() {
-    if (draft) return
-    const label = todayDateLabel() + ':'
-    setDraft(label)
-    draftSkipStateRef.current = { streak: 0 }
-    draftSpaceStateRef.current = 0
-    requestAnimationFrame(() => {
-      if (draftRef.current) {
-        draftRef.current.selectionStart = draftRef.current.selectionEnd = label.length
-      }
+  /** Deletes a label after asking (notes are kept). */
+  function askDeleteLabel(label) {
+    const n = countNotesByFilter(notes.map(withPendingLabels), liveIdSet).byLabel.get(label.id) || 0
+    setConfirm({
+      message: `Delete the label "${label.name}"? It will be removed from ${n} note${n === 1 ? '' : 's'}; the notes themselves are kept.`,
+      confirmLabel: 'Delete',
+      onConfirm: async () => {
+        setConfirm(null)
+        try {
+          await onDeleteLabel(label.id)
+        } catch (err) {
+          reportError('delete the label', err)
+        }
+      },
     })
   }
 
-  async function handleCapture() {
-    if (!draft.trim()) return
-    setError('')
-    setBusy(true)
-    try {
-      const topics = splitIntoTopics(draft)
-      // While a label chip is active, new notes join that label (see
-      // LABELS in the header). Only sent when a label exists, which also
-      // guarantees the label_ids column exists (migration 008 has run).
-      const extraFields = activeLabel ? { label_ids: [activeLabel.id] } : {}
-      if (topics.length) await onAddBulk(topics, extraFields)
-      setDraft('')
-      // A successful Add ends this typing session — the next thing typed
-      // into the (now-empty) box starts a fresh streak for both shortcuts.
-      draftSkipStateRef.current = { streak: 0 }
-      draftSpaceStateRef.current = 0
-    } catch (err) {
-      setError('Could not save: ' + (err.message || 'unknown error'))
-    } finally {
-      setBusy(false)
-    }
-  }
+  // ---- Editor ----
 
   /** Points the editor at an id (state + the ref the save function reads). */
   function setEditing(id) {
@@ -544,86 +505,93 @@ export default function NotesPanel({
     setEditingId(id)
   }
 
-  /**
-   * Opens a saved note in the editor. If this device holds newer unsaved
-   * text for it (the app was closed or offline mid-save), that text is
-   * restored and saved.
-   */
+  /** Sets the tools used on an unsaved new note (state + ref for the save). */
+  function updateNewExtras(next) {
+    newExtrasRef.current = next
+    setNewExtras(next)
+  }
+
+  /** Opens the editor; `restore` = backed-up text to put back after opening. */
+  function openEditor(id, title, body, where, restore) {
+    const session = ++sessionCounterRef.current
+    pendingRestoreRef.current = restore ? { session, ...restore } : null
+    doneFailedOnceRef.current = false
+    setPlacement(where)
+    setEditing(id)
+    setEditTitle(title)
+    setEditBody(body)
+    setEditSession(session)
+    setError('')
+  }
+
+  /** Opens a saved note, restoring newer unsaved text this device kept for it. */
   function startEdit(note) {
+    const { title, body } = getNoteFields(note)
     const backup = readDraftBackup()
-    const restorable = backup && backup.id === note.id && backup.content !== note.content &&
-      (backup.at || 0) > (Date.parse(note.updated_at || note.created_at) || 0)
-    const session = ++sessionCounterRef.current
-    pendingRestoreRef.current = restorable ? { session, text: backup.content } : null
-    if (backup && backup.id === note.id && !restorable) writeDraftBackup(null) // stale copy
-    doneFailedOnceRef.current = false
-    setEditing(note.id)
-    setEditText(note.content)
-    setEditSession(session)
-    setError('')
+    let restore = null
+    if (backup && backup.id === note.id) {
+      const b = backupFields(backup)
+      const newer = (backup.at || 0) > (Date.parse(note.updated_at || note.created_at) || 0)
+      if (newer && (b.title !== title || b.body !== body)) restore = b
+      else writeDraftBackup(null) // stale copy
+    }
+    openEditor(note.id, title, body, 'modal', restore)
   }
 
-  /**
-   * Opens the editor on a NEW note (v18). Nothing is created until text is
-   * typed beyond the date line it starts with. Unsaved new-note text left
-   * on this device from last time is restored instead of starting blank.
-   */
-  function startNew() {
-    const start = todayDateLabel() + ':'
+  /** Opens a new note (nothing is saved until something is typed). */
+  function startNew(where) {
+    const start = todayTitle()
     const backup = readDraftBackup()
-    const session = ++sessionCounterRef.current
-    pendingRestoreRef.current = backup && backup.id === NEW_NOTE_ID ? { session, text: backup.content } : null
-    newNoteStartTextRef.current = start
-    doneFailedOnceRef.current = false
-    setEditing(NEW_NOTE_ID)
-    setEditText(start)
-    setEditSession(session)
-    setError('')
+    newStartTitleRef.current = start
+    updateNewExtras({ color: null, pinned: false, label_ids: activeLabel ? [activeLabel.id] : [] })
+    openEditor(NEW_NOTE_ID, start, '', where, backup && backup.id === NEW_NOTE_ID ? backupFields(backup) : null)
   }
 
-  /**
-   * Saves the editor's text: creates the note on a new note's first real
-   * text, updates it afterwards. Throws on failure (useAutosave shows it).
-   */
+  /** A new note still showing only what it opened with. */
+  function isUntouchedNew(title, body) {
+    return !body.trim() && (!title.trim() || title.trim() === newStartTitleRef.current.trim())
+  }
+
+  /** Saves the editor (creates the note on its first real text). Throws on failure. */
   async function saveEditorContent(payload) {
     const id = editingIdRef.current
     if (!id) return
     if (id === NEW_NOTE_ID) {
-      const text = payload.content.trim()
-      if (!text || text === newNoteStartTextRef.current.trim()) return // nothing typed yet: don't create an empty note
-      const created = await onAddBulk([payload.content])
+      if (isUntouchedNew(payload.title, payload.content)) return
+      const ex = newExtrasRef.current
+      const extra = {}
+      if (ex.color) extra.color = ex.color
+      if (ex.pinned) extra.pinned = true
+      if (ex.label_ids.length) extra.label_ids = ex.label_ids // only once labels exist (migration 008)
+      const created = await onAddBulk([{ title: payload.title.trim(), content: payload.content }], extra)
       if (created && created[0]) setEditing(created[0].id)
       return
     }
-    await onUpdate(id, payload)
+    await onUpdate(id, { title: payload.title.trim(), content: payload.content })
   }
 
-  // Autosave for the editor overlay — enabled only while it's actually
-  // open (editingId set). Payload is just {content}, the only field the
-  // overlay edits. See hooks/useAutosave.js for the debounce/flush/save-on-
-  // hide mechanics.
-  const { status: editAutosaveStatus, flush: flushEditAutosave, hasUnsaved: editorHasUnsaved } = useAutosave(
-    { content: editText },
+  const editingNote = editingId && editingId !== NEW_NOTE_ID ? notes.find((n) => n.id === editingId) || null : null
+  const readOnly = !!editingNote?.trashed_at
+
+  const { status: editStatus, flush: flushEdit, hasUnsaved: editorHasUnsaved } = useAutosave(
+    { title: editTitle, content: editBody },
     saveEditorContent,
-    { enabled: !!editingId, resetKey: editSession, delay: 900 }
+    { enabled: !!editingId && !readOnly, resetKey: editSession, delay: 900 }
   )
 
-  // Restore backed-up text one render AFTER the editor opens, so autosave
-  // sees it as a change from the saved version and saves it.
+  // After an opening: put back restored text (one render later, so autosave
+  // sees it as a change), then focus where typing continues.
   useEffect(() => {
-    // Only for the opening it was meant for: applying it any earlier would
-    // land in the same render as the opening and count as already saved.
-    if (pendingRestoreRef.current && pendingRestoreRef.current.session === editSession) {
-      setEditText(pendingRestoreRef.current.text)
+    const pending = pendingRestoreRef.current
+    if (pending && pending.session === editSession) {
+      setEditTitle(pending.title)
+      setEditBody(pending.body)
       pendingRestoreRef.current = null
     }
-    // Each time the editor opens, put the cursor at the END of the text
-    // (browsers put it at the start of a pre-filled box), ready to carry on
-    // typing. On iPhones the keyboard still needs one tap; this just makes
-    // sure typing lands in the right place on devices that focus by themselves.
+    if (!editingIdRef.current) return
     requestAnimationFrame(() => {
-      const el = editorRef.current
-      if (!el) return
+      const el = editingIdRef.current === NEW_NOTE_ID ? titleRef.current : bodyRef.current
+      if (!el || el.readOnly) return
       el.focus()
       el.selectionStart = el.selectionEnd = el.value.length
     })
@@ -631,534 +599,473 @@ export default function NotesPanel({
 
   // Draft backup (v18): keep unsaved text on the device, drop it once saved.
   useEffect(() => {
-    if (!editingId) return
-    if (editAutosaveStatus === 'saved' && !editorHasUnsaved()) {
+    if (!editingId || readOnly) return
+    if (editStatus === 'saved' && !editorHasUnsaved()) {
       writeDraftBackup(null)
-    } else if (editorHasUnsaved()) {
-      const text = editText.trim()
-      const untouchedNew = editingId === NEW_NOTE_ID && (!text || text === newNoteStartTextRef.current.trim())
-      if (!untouchedNew) writeDraftBackup({ id: editingId, content: editText, at: Date.now() })
+    } else if (editorHasUnsaved() && !(editingId === NEW_NOTE_ID && isUntouchedNew(editTitle, editBody))) {
+      writeDraftBackup({ id: editingId, title: editTitle, content: editBody, at: Date.now() })
     }
-    // editorHasUnsaved reads refs; it doesn't need to be a dependency.
+    // editorHasUnsaved/isUntouchedNew read refs; they don't need to be dependencies.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [editText, editingId, editAutosaveStatus])
+  }, [editTitle, editBody, editingId, editStatus])
 
   // Quick note on open (v18): Dashboard asks for the editor right away.
-  // Runs when the request changes (its nonce), not when notes change.
   useEffect(() => {
-    if (!quickOpen) return
+    if (!quickOpen) return undefined
     let cancelled = false
     ;(async () => {
-      // Mid-way through a new note with text in it: leave it alone.
-      if (editingIdRef.current === NEW_NOTE_ID && editorHasUnsaved()) return
-      if (editingIdRef.current) await flushEditAutosave()
+      if (editingIdRef.current === NEW_NOTE_ID && editorHasUnsaved()) return // mid-way through a new note
+      if (editingIdRef.current) await flushEdit()
       if (cancelled) return
       const backup = readDraftBackup()
-      if (backup && backup.id === NEW_NOTE_ID) { startNew(); return } // unsaved new note from last time
+      if (backup && backup.id === NEW_NOTE_ID) { startNew('modal'); return }
       const pick = pickNoteToReopen(notes, quickOpen.mode)
-      if (pick && pick.id === editingIdRef.current) return // already open
+      if (pick && pick.id === editingIdRef.current) return
       if (pick) startEdit(pick)
-      else startNew()
+      else startNew('modal')
     })()
     return () => { cancelled = true }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [quickOpen?.nonce])
 
-  // The note open in the editor overlay, looked up fresh each render so its
-  // labels reflect saves made while the overlay is open.
-  const editingNote = editingId ? notes.find((n) => n.id === editingId) || null : null
-
   /**
-   * Done: save, then close the editor. If the save fails (offline), the
-   * first tap says so and keeps the editor open; the text is already
-   * backed up on the device, so a second tap closes without losing it.
+   * Close the open note: save, split "--)" topics into their own notes, then
+   * close. A failed save warns once and keeps it open (the text is kept on
+   * the device); a second Close closes anyway.
+   * @returns {Promise<boolean>} true when it closed.
    */
-  async function handleDoneEditing() {
-    await flushEditAutosave()
-    if (editorHasUnsaved() && !doneFailedOnceRef.current) {
-      const text = editText.trim()
-      const untouchedNew = editingIdRef.current === NEW_NOTE_ID && (!text || text === newNoteStartTextRef.current.trim())
-      if (!untouchedNew) {
-        doneFailedOnceRef.current = true
-        setError('Couldn’t save just now. Your text is kept on this device and will save when you’re back online. Tap Done again to close.')
-        return
+  async function closeEditor() {
+    const id = editingIdRef.current
+    if (!id) return true
+    await flushEdit()
+    if (editorHasUnsaved() && !doneFailedOnceRef.current && !(id === NEW_NOTE_ID && isUntouchedNew(editTitle, editBody))) {
+      doneFailedOnceRef.current = true
+      setError('Couldn’t save just now. Your text is kept on this device and will save when you’re back online. Close again to close it.')
+      return false
+    }
+    const savedId = editingIdRef.current
+    if (savedId !== NEW_NOTE_ID && !readOnly && hasTopicSeparator(editBody) && !editorHasUnsaved()) {
+      const parts = splitIntoNotes(editTitle, editBody)
+      try {
+        if (parts.length) await onUpdate(savedId, { title: parts[0].title, content: parts[0].content })
+        if (parts.length > 1) {
+          const note = notes.find((n) => n.id === savedId)
+          await onAddBulk(parts.slice(1), note?.label_ids?.length ? { label_ids: note.label_ids } : {})
+          showSnack(`Split into ${parts.length} notes`)
+        }
+      } catch (err) {
+        reportError('split the note', err)
       }
     }
     setError('')
     setEditing(null)
+    return true
   }
 
-  async function handleConvert(note) {
-    setError('')
-    setBusy(true)
+  // Editor tools: on a saved note they act on it; on an unsaved new note
+  // they're remembered and applied when it's created.
+  const editorColor = editingNote ? editingNote.color : newExtras.color
+  const editorPinned = editingNote ? !!editingNote.pinned : newExtras.pinned
+  const editorLabels = editingNote
+    ? getLiveNoteLabels(withPendingLabels(editingNote), sortedLabels)
+    : sortedLabels.filter((l) => newExtras.label_ids.includes(l.id))
+
+  /** Pin from the open note. */
+  function editorTogglePin() {
+    if (editingNote) handleTogglePin(editingNote)
+    else updateNewExtras({ ...newExtrasRef.current, pinned: !newExtrasRef.current.pinned })
+  }
+  /** Color from the open note. */
+  function editorSetColor(key) {
+    if (editingNote) handleSetColor(editingNote, key)
+    else updateNewExtras({ ...newExtrasRef.current, color: key === 'default' ? null : key })
+  }
+  /** Label tick from the open note. */
+  function editorToggleLabel(labelId) {
+    if (editingNote) return handleToggleNoteLabel(editingNote, labelId)
+    const ids = newExtrasRef.current.label_ids
+    updateNewExtras({ ...newExtrasRef.current, label_ids: ids.includes(labelId) ? ids.filter((x) => x !== labelId) : [...ids, labelId] })
+  }
+  /** New label from the open note. */
+  async function editorCreateLabel(name) {
+    if (editingNote) return handleCreateAndApply(editingNote, name)
     try {
-      await onConvert(note)
+      const label = await onCreateLabel(name)
+      const ids = newExtrasRef.current.label_ids
+      if (!ids.includes(label.id)) updateNewExtras({ ...newExtrasRef.current, label_ids: [...ids, label.id] })
     } catch (err) {
-      setError('Could not convert to task: ' + (err.message || 'unknown error'))
-    } finally {
-      setBusy(false)
+      reportError('create the label', err)
+    }
+  }
+  /** Archive/Delete/Restore from the open note close it first. */
+  const afterClose = (fn) => async () => {
+    const note = editingNote
+    if (!note) return
+    if (await closeEditor()) fn(note)
+  }
+
+  // ---- Card menus ----
+  const menuNote = menu ? notes.find((n) => n.id === menu.noteId) : null
+  const closeMenu = () => setMenu(null)
+
+  /** Opens (or toggles shut) a card's color/label/more menu. */
+  function openCardMenu(kind, note, anchor) {
+    setMenu((m) => (m && m.noteId === note.id && m.kind === kind ? null : { kind, noteId: note.id, anchor }))
+  }
+
+  // ---- View changes ----
+
+  /** Switches view (side menu or a label chip) and clears the search. */
+  function selectView(next) {
+    setView(next)
+    setSearch('')
+    setMenu(null)
+  }
+
+  /** Grid/list toggle, remembered on this device. */
+  function toggleLayout() {
+    const next = layout === 'grid' ? 'list' : 'grid'
+    setLayout(next)
+    writePref(LAYOUT_KEY, next)
+  }
+
+  /** ☰: drawer on phones, expanded/rail on wider screens (remembered). */
+  function toggleSidebar() {
+    if (sidebarMode === 'drawer') return setDrawerOpen((o) => !o)
+    const next = sidebarMode === 'expanded' ? 'rail' : 'expanded'
+    setSidebarPref(next)
+    writePref(SIDEBAR_KEY, next)
+  }
+
+  /** Leaves the Notes screen (saving an open note first). */
+  async function backToPlanner() {
+    if (await closeEditor()) onClose()
+  }
+
+  const viewTitle = view === 'archive' ? 'Archive' : view === 'trash' ? 'Trash' : view === UNLABELED_FILTER ? 'Unlabeled' : activeLabel ? activeLabel.name : 'Notes'
+  const canCompose = view === 'notes' || !!activeLabel || view === UNLABELED_FILTER
+  const editorVariant = narrow ? 'full' : placement === 'inline' ? 'inline' : 'modal'
+  const composerOpen = !!editingId && editorVariant === 'inline'
+
+  /** Everything the editor needs (shared by its three looks). */
+  function editorProps() {
+    return {
+      isNew: editingId === NEW_NOTE_ID,
+      note: editingNote,
+      title: editTitle,
+      body: editBody,
+      setTitle: setEditTitle,
+      setBody: setEditBody,
+      titleRef,
+      bodyRef,
+      onBodyKeyDown: (e) => {
+        applyBulletAutoContinue(e, setEditBody, editSkipStateRef)
+        applySpaceFlip(e, setEditBody, editSpaceStateRef)
+      },
+      status: editStatus,
+      color: editorColor,
+      pinned: editorPinned,
+      labels: sortedLabels,
+      labelsShown: editorLabels,
+      onToggleLabel: editorToggleLabel,
+      onCreateLabel: editorCreateLabel,
+      onSetColor: editorSetColor,
+      onTogglePin: editorTogglePin,
+      onClose: closeEditor,
+      onArchive: (archived) => afterClose((n) => handleArchive(n, archived))(),
+      onTrash: afterClose(handleTrash),
+      onRestore: afterClose(handleRestore),
+      onDeleteForever: () => editingNote && askDeleteForever(editingNote, () => setEditing(null)),
+      onConvert: () => editingNote && handleConvert(editingNote),
+      onCopy: () => editingNote && handleCopy(editingNote),
+      error,
     }
   }
 
-  async function handleDelete(note) {
-    if (!window.confirm('Delete this note? This can\'t be undone.')) return
-    try {
-      await onDelete(note.id)
-    } catch (err) {
-      setError('Could not delete: ' + (err.message || 'unknown error'))
-    }
+  // ---- Rendering helpers ----
+
+  /** One card. */
+  const renderCard = (n) => {
+    const f = fieldsById.get(n.id) || { title: '', body: '' }
+    return (
+      <NoteCard
+        key={n.id}
+        note={n}
+        title={f.title}
+        body={f.body}
+        labelsShown={getLiveNoteLabels(withPendingLabels(n), sortedLabels)}
+        view={view === 'archive' || view === 'trash' ? view : 'notes'}
+        canHover={canHover}
+        menuOpen={!!menu && menu.noteId === n.id}
+        onOpen={startEdit}
+        onTogglePin={handleTogglePin}
+        onOpenMenu={openCardMenu}
+        onArchive={handleArchive}
+        onRestore={handleRestore}
+        onDeleteForever={(note) => askDeleteForever(note)}
+        onLabelClick={selectView}
+      />
+    )
   }
+
+  /** A group of cards as masonry columns or one list. */
+  const renderGroup = (list) => {
+    if (!list.length) return null
+    if (layout === 'list') {
+      return <div className="flex flex-col mx-auto" style={{ gap, width: cardWidth }}>{list.map(renderCard)}</div>
+    }
+    const columns = distribute(list, cols, heightOf)
+    return (
+      <div className="flex justify-center items-start" style={{ gap }}>
+        {columns.map((col, i) => (
+          <div key={i} className="flex flex-col min-w-0" style={{ gap, width: cardWidth }}>
+            {col.map(renderCard)}
+          </div>
+        ))}
+      </div>
+    )
+  }
+
+  // "Pinned" / "Others": lined up with the first column of cards.
+  const gridOffset = layout === 'list' || narrow ? 0 : Math.max(0, (gridWidth - (cols * CARD_WIDTH + (cols - 1) * GAP)) / 2)
+  const sectionLabel = (text) => (
+    <div className={layout === 'list' ? 'mx-auto' : ''} style={layout === 'list' ? { width: cardWidth } : { paddingLeft: gridOffset + 4 }}>
+      <h2 className="w-fit text-[11px] font-medium uppercase tracking-[0.08em] text-[var(--k-muted)] mb-2">{text}</h2>
+    </div>
+  )
+
+  const emptyState = () => {
+    const [icon, text] = searchLower
+      ? ['search', 'No matching results.']
+      : view === 'archive'
+      ? ['archive', 'Your archived notes appear here']
+      : view === 'trash'
+      ? ['trash', 'No notes in Trash']
+      : activeLabel
+      ? ['label', 'No notes with this label yet']
+      : view === UNLABELED_FILTER
+      ? ['labelOutline', 'Every note has a label']
+      : ['bulb', 'Notes you add appear here']
+    return (
+      <div className="flex flex-col items-center text-center text-[var(--k-muted)] pt-[12vh]">
+        <span className="opacity-30"><Icon name={icon} size={120} /></span>
+        <p className="text-[22px] mt-4">{text}</p>
+      </div>
+    )
+  }
+
+  const searchBox = (
+    <div
+      className={
+        'flex items-center min-w-0 transition-colors focus-within:bg-[var(--k-elevated)] focus-within:shadow-[var(--k-shadow)] ' +
+        (narrow ? 'flex-1 h-12 rounded-full bg-[var(--k-search)]' : 'flex-1 max-w-[720px] h-12 rounded-lg bg-[var(--k-search)] px-1')
+      }
+    >
+      {narrow ? (
+        <button type="button" onClick={toggleSidebar} aria-label="Main menu" title="Main menu" className="k-icon-btn">
+          <Icon name="menu" />
+        </button>
+      ) : (
+        <span className="k-icon-btn pointer-events-none" aria-hidden="true"><Icon name="search" /></span>
+      )}
+      <input
+        type="search"
+        value={search}
+        onChange={(e) => setSearch(e.target.value)}
+        placeholder={narrow ? 'Search your notes' : 'Search'}
+        aria-label="Search notes"
+        className="flex-1 min-w-0 bg-transparent outline-none text-base px-1 [&::-webkit-search-cancel-button]:hidden"
+      />
+      {search && (
+        <button type="button" onClick={() => setSearch('')} aria-label="Clear search" title="Clear search" className="k-icon-btn">
+          <Icon name="close" />
+        </button>
+      )}
+      {narrow && (
+        <>
+          <button type="button" onClick={toggleLayout} aria-label={layout === 'grid' ? 'List view' : 'Grid view'} title={layout === 'grid' ? 'List view' : 'Grid view'} className="k-icon-btn">
+            <Icon name={layout === 'grid' ? 'list' : 'grid'} />
+          </button>
+          <button type="button" onClick={backToPlanner} aria-label="Back to planner" title="Back to planner" className="k-icon-btn">
+            <Icon name="close" />
+          </button>
+        </>
+      )}
+    </div>
+  )
 
   return (
-    <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-0 sm:p-4" onClick={onClose}>
-      <div
-        className="plate rounded-none sm:rounded-lg w-full h-full sm:h-auto sm:max-w-lg sm:max-h-[85vh] overflow-y-auto px-5 pb-5 pt-[max(1.25rem,env(safe-area-inset-top))] rise-in"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="[font-family:var(--font-display)] uppercase tracking-wide text-xl">Notes</h2>
-          <button onClick={onClose} className="text-[var(--color-muted)] hover:text-[var(--color-paper)]">✕</button>
-        </div>
-
-        {error && <p className="text-xs text-[var(--color-ember)] mb-3">{error}</p>}
-
-        <textarea
-          ref={draftRef}
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          onFocus={handleCaptureFocus}
-          onKeyDown={(e) => {
-            applyBulletAutoContinue(e, setDraft, draftSkipStateRef)
-            applySpaceFlip(e, setDraft, draftSpaceStateRef)
-          }}
-          rows={4}
-          placeholder={'Jot anything… start a new topic mid-thought with --)\n\nGroceries\n- milk\n- eggs --) Doctor appt\n- follow up with insurance'}
-          className="w-full bg-[var(--color-ink)] border border-[var(--color-line)] rounded px-3 py-2 text-sm mb-2 resize-none focus:border-[var(--color-ember)] outline-none"
-        />
-        <div className="flex items-center justify-between mb-4">
-          <p className="text-[10px] text-[var(--color-muted)]">
-            Tip: separate unrelated topics with <span className="[font-family:var(--font-mono)]">--)</span> — each becomes its own note.
-            Space-space on a bare <span className="[font-family:var(--font-mono)]">-</span> or <span className="[font-family:var(--font-mono)]">*</span> flips it; skip a line twice for a new topic (<span className="[font-family:var(--font-mono)]">--)</span>).
-          </p>
-          <button
-            onClick={handleCapture}
-            disabled={busy || !draft.trim()}
-            className="text-sm bg-[var(--color-ember)] disabled:opacity-40 text-[var(--color-ink)] font-semibold rounded px-4 py-1.5 hover:brightness-110 transition flex-shrink-0 ml-3"
-          >
-            Add
+    <div className="keep-notes fixed inset-0 z-50 flex flex-col">
+      {/* ---- Top bar ---- */}
+      {narrow ? (
+        <header className="px-3 pb-2 flex-shrink-0" style={{ paddingTop: 'max(0.5rem, env(safe-area-inset-top))' }}>
+          {searchBox}
+          {view !== 'notes' && <h1 className="text-lg font-medium px-2 pt-3 truncate">{viewTitle}</h1>}
+        </header>
+      ) : (
+        <header className="h-16 flex items-center gap-1 px-2 border-b border-[var(--k-border)] flex-shrink-0">
+          <button type="button" onClick={toggleSidebar} aria-label="Main menu" title="Main menu" className="k-icon-btn w-12 h-12">
+            <Icon name="menu" size={22} />
           </button>
-        </div>
-        {/* Says where new notes will go while a label chip is active, since
-            handleCapture tags them with that label automatically. */}
-        {activeLabel && (
-          <p className="text-[10px] text-[var(--color-muted)] -mt-2 mb-4">
-            New notes will be labeled <span className="text-[var(--color-paper)] font-semibold">{activeLabel.name}</span>.
-          </p>
-        )}
-
-        {/* Search + Labels button share one row. Search is a plain
-            client-side substring match against each note's raw content
-            (not just the parsed topic), since the notes list is always
-            already fully loaded for this user. The Labels button lives
-            here rather than at the end of the chip row because the chip
-            row scrolls sideways, which hid it off-screen on a phone. */}
-        {(notes.length > 0 || labels.length > 0) && (
-          <div className="flex items-center gap-2 mb-3">
-            {notes.length > 0 && (
-              <input
-                type="text"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search notes…"
-                className="flex-1 min-w-0 bg-[var(--color-ink)] border border-[var(--color-line)] rounded px-3 py-1.5 text-sm focus:border-[var(--color-ember)] outline-none"
-              />
-            )}
-            <button
-              type="button"
-              aria-expanded={manageLabelsOpen}
-              onClick={() => setManageLabelsOpen((o) => !o)}
-              className={pillClass(manageLabelsOpen) + ' whitespace-nowrap flex-shrink-0'}
-            >
-              {manageLabelsOpen ? 'Labels ▴' : 'Labels ▾'}
+          <div className="flex items-center gap-2 pl-1 pr-4 min-w-0 max-w-[260px]">
+            {view === 'notes' && <ForgeMark size={36} />}
+            <h1 className="text-[22px] truncate">{viewTitle}</h1>
+          </div>
+          {searchBox}
+          <div className="flex items-center ml-auto pl-2">
+            <button type="button" onClick={toggleLayout} aria-label={layout === 'grid' ? 'List view' : 'Grid view'} title={layout === 'grid' ? 'List view' : 'Grid view'} className="k-icon-btn w-12 h-12">
+              <Icon name={layout === 'grid' ? 'list' : 'grid'} size={22} />
+            </button>
+            <button type="button" onClick={backToPlanner} aria-label="Back to planner" title="Back to planner" className="k-icon-btn w-12 h-12">
+              <Icon name="close" size={22} />
             </button>
           </div>
+        </header>
+      )}
+
+      <div className="flex flex-1 min-h-0">
+        {sidebarMode !== 'drawer' && (
+          <NotesSidebar view={view} onSelect={selectView} labels={sortedLabels} showUnlabeled={showUnlabeled} onEditLabels={() => setEditLabelsOpen(true)} mode={sidebarMode} />
         )}
 
-        {/* LABEL FILTER CHIPS — only once at least one label exists (an
-            "All" chip on its own would just be clutter). One horizontally
-            scrollable row that never wraps, so many labels don't push the
-            notes list down on a phone. "Unlabeled" hides at 0 unless it's
-            the active filter. Tapping an active label chip clears it. */}
-        {labels.length > 0 && (
-          <div
-            role="group"
-            aria-label="Filter notes by label"
-            className="flex gap-2 overflow-x-auto pb-1 mb-3 -mx-1 px-1"
-          >
-            <button
-              type="button"
-              aria-pressed={activeFilter === ALL_FILTER}
-              onClick={() => setActiveFilter(ALL_FILTER)}
-              className={pillClass(activeFilter === ALL_FILTER) + ' whitespace-nowrap flex-shrink-0'}
-            >
-              All {chipCounts.all}
-            </button>
-            {sortedLabels.map((l) => (
-              <button
-                key={l.id}
-                type="button"
-                aria-pressed={activeFilter === l.id}
-                onClick={() => setActiveFilter(activeFilter === l.id ? ALL_FILTER : l.id)}
-                className={pillClass(activeFilter === l.id) + ' whitespace-nowrap flex-shrink-0'}
-              >
-                {l.name} {chipCounts.byLabel.get(l.id) || 0}
-              </button>
-            ))}
-            {(chipCounts.unlabeled > 0 || activeFilter === UNLABELED_FILTER) && (
-              <button
-                type="button"
-                aria-pressed={activeFilter === UNLABELED_FILTER}
-                onClick={() => setActiveFilter(activeFilter === UNLABELED_FILTER ? ALL_FILTER : UNLABELED_FILTER)}
-                className={pillClass(activeFilter === UNLABELED_FILTER) + ' whitespace-nowrap flex-shrink-0'}
-              >
-                Unlabeled {chipCounts.unlabeled}
-              </button>
-            )}
-          </div>
-        )}
-        {/* Fetch failed because the labels table isn't there yet — say so
-            once, quietly, instead of failing on the first tap. */}
-        {labelsError && isMissingLabelSchemaError(labelsError) && (
-          <p className="text-[10px] text-[var(--color-muted)] -mt-1 mb-3">
-            Labels need a one-time database update (migration 008) before they can be used.
-          </p>
-        )}
-        {manageLabelsOpen && (
-          <NoteLabelManager
-            labels={sortedLabels}
-            counts={allNoteCounts.byLabel}
-            onCreate={onCreateLabel}
-            onRename={onRenameLabel}
-            onDelete={onDeleteLabel}
-            onClose={() => setManageLabelsOpen(false)}
-            onError={reportLabelError}
-          />
-        )}
-
-        {convertedCount > 0 && (
-          <label className="flex items-center gap-2 mb-3 text-xs text-[var(--color-muted)]">
-            <input type="checkbox" checked={showConverted} onChange={(e) => setShowConverted(e.target.checked)} />
-            Show {convertedCount} converted note{convertedCount > 1 ? 's' : ''}
-          </label>
-        )}
-
-        <div className="space-y-2">
-          {sortedVisibleNotes.length === 0 && (
-            <p className="text-sm text-[var(--color-muted)]">
-              {searchLower
-                ? `No notes match "${search.trim()}"${activeLabel ? ` in ${activeLabel.name}` : ''}.`
-                : activeLabel
-                ? `No notes labeled ${activeLabel.name} yet — add one above and it will land here.`
-                : activeFilter === UNLABELED_FILTER
-                ? 'Every note has a label.'
-                : notes.length === 0
-                ? 'Nothing jotted yet.'
-                : 'Nothing left to sort — everything visible has been converted.'}
-            </p>
-          )}
-          {sortedVisibleNotes.map((note) => {
-            const { topic, bullets } = parseNoteDisplay(note.content)
-            // Labels as displayed: includes any not-yet-saved toggle, and
-            // skips ids of labels that no longer exist.
-            const noteLabelsShown = getLiveNoteLabels(withPendingLabels(note), sortedLabels)
-            // Compact preview: cap the visible bullets, note how many are hidden.
-            const previewBullets = bullets.slice(0, MAX_PREVIEW_BULLETS)
-            const hiddenCount = bullets.length - previewBullets.length
-            // A user-chosen color always wins over the converted/default
-            // accent — converted status is still communicated via the
-            // "✓ Converted to task" text below, not solely via stripe color.
-            const chosenColorHex = getNoteColorHex(note.color)
-            const accent = chosenColorHex || (note.converted ? 'var(--color-good)' : 'var(--color-steel)')
-            // Layers a transparent wash of the chosen color OVER the
-            // existing beveled gradient (see index.css's .plate class)
-            // rather than replacing it outright — keeps the card's normal
-            // depth/bevel while still reading as noticeably tinted. Only
-            // set when a color is actually chosen; unset otherwise so the
-            // plain .plate CSS class's own background applies untouched.
-            const cardStyle = { '--accent': accent }
-            if (chosenColorHex) {
-              const wash = hexToRgba(chosenColorHex, NOTE_COLOR_WASH_ALPHA)
-              cardStyle.background = `linear-gradient(${wash}, ${wash}), linear-gradient(180deg, var(--color-surface-raised) 0%, var(--color-surface) 100%)`
-            }
-            return (
-              <div
-                key={note.id}
-                className={'plate rounded-md p-3 ' + (note.converted ? 'opacity-60' : '')}
-                style={cardStyle}
-              >
-                {/* Header row: topic (tap to open the editor), Pin, and
-                    Edit as inline icon buttons in the SAME row. Uses a
-                    3-column CSS grid (1fr auto 1fr) rather than flexbox so
-                    Pin (the auto-sized middle column) sits at the row's
-                    true horizontal center regardless of the topic's
-                    length — flexbox's justify-between would only push Pin
-                    away from Edit proportionally to leftover space, not
-                    guarantee an actual center point. Edit's column is
-                    forced to the same width as the topic's column (both
-                    1fr), but justify-self-end anchors the icon itself to
-                    that column's right edge, which is also the row's
-                    right edge — so Edit still lands in the same visual
-                    corner as before despite sharing a wide track.
-                    Both icons rest dim/colorless (muted + reduced opacity)
-                    until they reflect an ACTIVE state: Pin turns ember and
-                    fully opaque when the note is actually pinned (tapping
-                    it is what toggles that state); Edit turns ember and
-                    fully opaque only while THIS note is the one currently
-                    open in the editor overlay (editingId === note.id). */}
-                <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 mb-1">
-                  <p
-                    className="text-sm font-medium cursor-pointer min-w-0 truncate"
-                    onClick={() => startEdit(note)}
-                  >
-                    {linkifyText(topic)}
-                  </p>
-                  <button
-                    onClick={(e) => { e.stopPropagation(); handleTogglePin(note) }}
-                    aria-label={note.pinned ? 'Unpin note' : 'Pin note to top'}
-                    title={note.pinned ? 'Unpin' : 'Pin to top'}
-                    className={
-                      'text-lg sm:text-base leading-none transition p-1 ' +
-                      (note.pinned
-                        ? 'text-[var(--color-ember)] opacity-100'
-                        : 'text-[var(--color-muted)] opacity-40 hover:opacity-70')
-                    }
-                  >
-                    📌
-                  </button>
-                  <button
-                    onClick={(e) => { e.stopPropagation(); startEdit(note) }}
-                    aria-label="Edit note"
-                    title="Edit"
-                    className={
-                      'justify-self-end text-lg sm:text-base leading-none transition p-1 ' +
-                      (editingId === note.id
-                        ? 'text-[var(--color-ember)] opacity-100'
-                        : 'text-[var(--color-muted)] opacity-40 hover:opacity-70')
-                    }
-                  >
-                    ✎
-                  </button>
-                </div>
-
-                {/* Tapping the bullet preview also opens the editor — same
-                    "tap to expand" affordance as tasks elsewhere in the app. */}
-                <div className="cursor-pointer" onClick={() => startEdit(note)}>
-                  {previewBullets.length > 0 && (
-                    <ul className="list-disc list-inside text-sm text-[var(--color-muted)] space-y-0.5 mb-1">
-                      {previewBullets.map((b, i) => <li key={i} className="truncate">{linkifyText(b)}</li>)}
-                    </ul>
-                  )}
-                  {hiddenCount > 0 && (
-                    <p className="text-xs text-[var(--color-muted)] italic mb-1">+{hiddenCount} more…</p>
-                  )}
-                </div>
-
-                {/* This note's labels. Tapping one filters the list to it
-                    (stopPropagation keeps it from also opening the editor). */}
-                {noteLabelsShown.length > 0 && (
-                  <div className="flex flex-wrap gap-1.5 mt-1 mb-1">
-                    {noteLabelsShown.map((l) => (
-                      <button
-                        key={l.id}
-                        type="button"
-                        onClick={(e) => { e.stopPropagation(); setActiveFilter(l.id) }}
-                        title={`Show notes labeled ${l.name}`}
-                        className="text-[10px] rounded-full px-2 py-0.5 border border-[var(--color-line)] text-[var(--color-muted)] hover:text-[var(--color-paper)]"
-                      >
-                        {l.name}
-                      </button>
-                    ))}
-                  </div>
-                )}
-
-                <div className="flex flex-wrap items-center gap-3 mt-1">
-                  {note.converted ? (
-                    <span className="text-xs text-[var(--color-good)]">✓ Converted to task</span>
-                  ) : (
-                    <button
-                      onClick={() => handleConvert(note)}
-                      disabled={busy}
-                      className="text-xs text-[var(--color-steel)] hover:brightness-110 disabled:opacity-40"
-                    >
-                      Convert to task
-                    </button>
-                  )}
-                  <button onClick={() => handleDelete(note)} className="text-xs text-[var(--color-muted)] hover:text-[var(--color-ember)]">
-                    Delete
-                  </button>
-                  <button
-                    onClick={() => setExpandedFilesId(expandedFilesId === note.id ? null : note.id)}
-                    className="text-xs text-[var(--color-muted)] hover:text-[var(--color-paper)]"
-                  >
-                    {expandedFilesId === note.id ? 'Hide files ▴' : 'Files ▾'}
-                  </button>
-                  <button
-                    onClick={() => setColorPickerId(colorPickerId === note.id ? null : note.id)}
-                    className="flex items-center gap-1 text-xs text-[var(--color-muted)] hover:text-[var(--color-paper)]"
-                  >
-                    <span
-                      className="w-3 h-3 rounded-full border border-[var(--color-line)] inline-block"
-                      style={{ backgroundColor: chosenColorHex || 'transparent' }}
-                    />
-                    Color
-                  </button>
-                  <button
-                    onClick={() => setLabelPickerId(labelPickerId === note.id ? null : note.id)}
-                    aria-expanded={labelPickerId === note.id}
-                    className="text-xs text-[var(--color-muted)] hover:text-[var(--color-paper)]"
-                  >
-                    {labelPickerId === note.id
-                      ? 'Hide labels ▴'
-                      : `Labels${noteLabelsShown.length ? ` (${noteLabelsShown.length})` : ''} ▾`}
-                  </button>
-                </div>
-
-                {labelPickerId === note.id && (
-                  <div className="mt-2 pt-2 border-t border-[var(--color-line)]">
-                    <NoteLabelPicker
-                      labels={sortedLabels}
-                      selectedIds={noteLabelsShown.map((l) => l.id)}
-                      onToggle={(labelId) => handleToggleNoteLabel(note, labelId)}
-                      onCreateAndApply={(name) => handleCreateAndApply(note, name)}
-                      onError={reportLabelError}
-                    />
-                  </div>
-                )}
-
-                {colorPickerId === note.id && (
-                  <div className="flex flex-wrap gap-2 mt-2 pt-2 border-t border-[var(--color-line)]">
-                    {NOTE_COLORS.map((c) => {
-                      const isSelected = (note.color || 'default') === c.key
-                      return (
-                        <button
-                          key={c.key}
-                          type="button"
-                          onClick={() => handleSetColor(note, c.key)}
-                          title={c.label}
-                          aria-label={c.label}
-                          className="w-6 h-6 rounded-full flex-shrink-0"
-                          style={{
-                            backgroundColor: c.hex || 'var(--color-surface-raised)',
-                            border: isSelected ? '2px solid var(--color-paper)' : '2px solid var(--color-line)',
-                          }}
-                        />
-                      )
-                    })}
-                  </div>
-                )}
-                {expandedFilesId === note.id && (
-                  <div className="mt-2">
-                    <FileAttachments kind="note" entryId={note.id} />
-                  </div>
-                )}
-                <p className="text-[10px] text-[var(--color-muted)] mt-1.5">
-                  {formatTimestamp(note.created_at)}
-                  {new Date(note.updated_at).getTime() - new Date(note.created_at).getTime() > 1000 &&
-                    ` · Edited ${formatTimestamp(note.updated_at)}`}
-                </p>
-              </div>
-            )
-          })}
-        </div>
-      </div>
-
-      {/* NOTE EDITOR OVERLAY — see file header for why this replaced the
-          old inline 3-row textarea. Sits on TOP of the panel above
-          (higher z-index), covering the full screen so the textarea gets
-          essentially all available vertical space. */}
-      {editingId && (
-        <div
-          className="fixed inset-0 bg-[var(--color-ink)] z-[70] flex flex-col"
-          onClick={(e) => e.stopPropagation()}
-        >
-          <div
-            className="flex items-center justify-between px-4 pb-3 border-b border-[var(--color-line)] flex-shrink-0"
-            style={{ paddingTop: 'max(1rem, env(safe-area-inset-top))' }}
-          >
-            <h3 className="text-sm font-semibold text-[var(--color-muted)] uppercase tracking-wide">{editingId === NEW_NOTE_ID ? 'New note' : 'Editing note'}</h3>
-            <div className="flex items-center gap-3">
-              <span className="text-[10px] text-[var(--color-muted)] uppercase tracking-wide">
-                {editAutosaveStatus === 'saving' && 'Saving…'}
-                {editAutosaveStatus === 'saved' && 'Saved'}
-                {editAutosaveStatus === 'error' && <span className="text-[var(--color-ember)]">Not saved yet · kept on this device</span>}
-              </span>
-              <button onClick={handleDoneEditing} className="text-sm text-[var(--color-ember)] font-semibold">
-                Done
-              </button>
-            </div>
-          </div>
-          {/* Labels bar: the open note's current labels plus a toggle for
-              the same picker used on list cards (the summary pills hide
-              while the picker is open, since it shows the same labels
-              ticked). Collapsed by default so the writing area keeps nearly
-              the full screen. Labels save right away (not through the
-              content autosave). */}
-          {editingNote && (() => {
-            const editorLabelsShown = getLiveNoteLabels(withPendingLabels(editingNote), sortedLabels)
-            return (
-              <div className="px-4 py-2 border-b border-[var(--color-line)] flex-shrink-0 max-h-[40vh] overflow-y-auto">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {!editorLabelsOpen && editorLabelsShown.map((l) => (
-                    <span
-                      key={l.id}
-                      className="text-[10px] rounded-full px-2 py-0.5 border border-[var(--color-line)] text-[var(--color-muted)]"
-                    >
-                      {l.name}
-                    </span>
-                  ))}
+        {/* ---- Notes ---- */}
+        <main className={'flex-1 min-w-0 overflow-y-auto ' + (narrow ? 'px-2.5 pb-28' : 'px-4 md:px-6 pb-16')}>
+          <div ref={gridRef} className="w-full">
+            {canCompose && !narrow && (
+              <div className="pt-8 pb-8">
+                {composerOpen ? (
+                  <NoteEditor variant="inline" {...editorProps()} />
+                ) : (
                   <button
                     type="button"
-                    onClick={() => setEditorLabelsOpen((o) => !o)}
-                    aria-expanded={editorLabelsOpen}
-                    className="text-xs text-[var(--color-muted)] hover:text-[var(--color-paper)] py-1"
+                    onClick={() => startNew('inline')}
+                    className="block w-full max-w-[600px] mx-auto text-left rounded-lg bg-[var(--k-bg)] border border-[var(--k-border)] shadow-[var(--k-shadow)] px-4 py-3 text-[15px] font-medium text-[var(--k-muted)] hover:text-[var(--k-text)]"
                   >
-                    {editorLabelsOpen ? 'Hide labels ▴' : editorLabelsShown.length ? 'Edit labels ▾' : '+ Add label ▾'}
+                    Take a note…
                   </button>
-                </div>
-                {editorLabelsOpen && (
-                  <div className="mt-2">
-                    <NoteLabelPicker
-                      labels={sortedLabels}
-                      selectedIds={editorLabelsShown.map((l) => l.id)}
-                      onToggle={(labelId) => handleToggleNoteLabel(editingNote, labelId)}
-                      onCreateAndApply={(name) => handleCreateAndApply(editingNote, name)}
-                      onError={reportLabelError}
-                    />
-                  </div>
                 )}
-                {/* Label errors normally show in the panel underneath, which
-                    this overlay covers — so repeat the message here. */}
-                {error && <p className="text-xs text-[var(--color-ember)] mt-2">{error}</p>}
               </div>
-            )
-          })()}
-          {/* A new note has no labels bar yet, so errors show here instead. */}
-          {!editingNote && error && <p className="px-4 py-2 text-xs text-[var(--color-ember)] flex-shrink-0">{error}</p>}
-          <textarea
-            ref={editorRef}
-            value={editText}
-            onChange={(e) => setEditText(e.target.value)}
-            aria-label={editingId === NEW_NOTE_ID ? 'New note' : 'Note text'}
-            placeholder="Tap to start typing"
-            onKeyDown={(e) => {
-              applyBulletAutoContinue(e, setEditText, editSkipStateRef)
-              applySpaceFlip(e, setEditText, editSpaceStateRef)
-            }}
-            autoFocus
-            className="flex-1 w-full bg-[var(--color-ink)] text-[var(--color-paper)] p-4 text-base resize-none outline-none"
-          />
-        </div>
+            )}
+            {(narrow || !canCompose) && <div className={narrow ? 'pt-1' : 'pt-8'} />}
+
+            {labelsError && isMissingLabelSchemaError(labelsError) && (
+              <p className="text-xs text-[var(--k-muted)] text-center mb-4">Labels need a one-time database update (migration 008) before they can be used.</p>
+            )}
+
+            {view === 'trash' && (
+              <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-1 mb-6 text-sm italic text-[var(--k-muted)]">
+                <span>Notes in Trash are deleted after {TRASH_DAYS} days.</span>
+                {notes.some(isTrashed) && (
+                  <button type="button" onClick={askEmptyTrash} className="not-italic font-medium text-[var(--k-accent)] px-3 py-1.5 rounded hover:bg-[var(--k-hover)]">
+                    Empty Trash
+                  </button>
+                )}
+              </div>
+            )}
+
+            {inLabelViews && convertedCount > 0 && (
+              <div className="flex justify-center mb-4">
+                <button type="button" onClick={() => setShowConverted((s) => !s)} className="text-xs text-[var(--k-muted)] px-3 py-1.5 rounded-full border border-[var(--k-border)] hover:bg-[var(--k-hover)]">
+                  {showConverted ? 'Hide notes turned into tasks' : `Show ${convertedCount} note${convertedCount === 1 ? '' : 's'} turned into tasks`}
+                </button>
+              </div>
+            )}
+
+            {visible.length === 0 ? (
+              emptyState()
+            ) : (
+              <>
+                {pinned.length > 0 && (
+                  <section className="mb-8">
+                    {sectionLabel('Pinned')}
+                    {renderGroup(pinned)}
+                  </section>
+                )}
+                {others.length > 0 && (
+                  <section>
+                    {pinned.length > 0 && sectionLabel('Others')}
+                    {renderGroup(others)}
+                  </section>
+                )}
+              </>
+            )}
+          </div>
+        </main>
+      </div>
+
+      {/* ---- Phone: new note button ---- */}
+      {narrow && canCompose && !editingId && (
+        <button
+          type="button"
+          onClick={() => startNew('modal')}
+          aria-label="New note"
+          title="New note"
+          className="fixed right-4 z-[55] w-14 h-14 rounded-2xl bg-[var(--k-elevated)] shadow-[var(--k-shadow-lg)] flex items-center justify-center text-[var(--k-accent)]"
+          style={{ bottom: 'calc(1.25rem + env(safe-area-inset-bottom))' }}
+        >
+          <Icon name="plus" size={30} />
+        </button>
       )}
+
+      {sidebarMode === 'drawer' && (
+        <NotesSidebar
+          view={view}
+          onSelect={selectView}
+          labels={sortedLabels}
+          showUnlabeled={showUnlabeled}
+          onEditLabels={() => setEditLabelsOpen(true)}
+          mode="drawer"
+          open={drawerOpen}
+          onClose={() => setDrawerOpen(false)}
+        />
+      )}
+
+      {/* ---- Open note (computer card or phone full screen) ---- */}
+      {editingId && !composerOpen && <NoteEditor variant={editorVariant} {...editorProps()} />}
+
+      {/* ---- Card menus ---- */}
+      {menu && menuNote && (
+        <Popover
+          anchor={menu.anchor}
+          onClose={closeMenu}
+          label={menu.kind === 'color' ? 'Background options' : menu.kind === 'label' ? 'Label note' : 'More'}
+          role={menu.kind === 'more' ? 'menu' : 'dialog'}
+        >
+          {menu.kind === 'color' && <ColorPalette value={menuNote.color} onPick={(k) => handleSetColor(menuNote, k)} />}
+          {menu.kind === 'label' && (
+            <LabelMenu
+              labels={sortedLabels}
+              selectedIds={getLiveNoteLabels(withPendingLabels(menuNote), sortedLabels).map((l) => l.id)}
+              onToggle={(id) => handleToggleNoteLabel(menuNote, id)}
+              onCreate={(name) => handleCreateAndApply(menuNote, name)}
+            />
+          )}
+          {menu.kind === 'more' && (
+            <MenuList
+              onDone={closeMenu}
+              items={[
+                { label: 'Delete note', onClick: () => handleTrash(menuNote) },
+                { label: menuNote.converted ? 'Converted to a task' : 'Convert to task', onClick: () => handleConvert(menuNote), disabled: !!menuNote.converted },
+                { label: 'Make a copy', onClick: () => handleCopy(menuNote) },
+              ]}
+            />
+          )}
+        </Popover>
+      )}
+
+      {editLabelsOpen && (
+        <EditLabelsDialog
+          labels={sortedLabels}
+          counts={countNotesByFilter(notes.map(withPendingLabels), liveIdSet).byLabel}
+          onCreate={onCreateLabel}
+          onRename={onRenameLabel}
+          onAskDelete={askDeleteLabel}
+          onError={reportError}
+          onClose={() => setEditLabelsOpen(false)}
+        />
+      )}
+      {confirm && <ConfirmDialog message={confirm.message} confirmLabel={confirm.confirmLabel} onConfirm={confirm.onConfirm} onCancel={() => setConfirm(null)} />}
+      <Snackbar snack={snack} onDismiss={() => setSnack(null)} />
     </div>
   )
 }

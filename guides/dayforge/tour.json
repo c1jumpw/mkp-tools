@@ -142,23 +142,23 @@
     {
      "title": "Notes for everything else",
      "shot": "notes",
-     "text": "Jot down what isn't a task yet. Tap the box and today's date starts the note; dashes and stars build an outline as you type.",
+     "text": "Tap Notes for anything that isn't a task yet. Your notes show as cards, pinned ones first, with labels, Archive and Trash in the side menu.",
      "points": [
       [
-       1,
-       "The capture box."
+       6,
+       "Take a note… starts one, with today's date as the title."
+      ],
+      [
+       2,
+       "Side menu: labels, Edit labels, Archive and Trash."
       ],
       [
        3,
-       "Labels: create and manage categories."
+       "Search every note."
       ],
       [
        4,
-       "Tap a label to see only those notes."
-      ],
-      [
-       5,
-       "Pin a note to the top."
+       "Grid or list."
       ]
      ]
     },
@@ -168,31 +168,50 @@
      "text": "On a phone, DayForge opens directly to a note: the one you edited in the last 15 minutes, or a new one. It saves as you type and when you leave the app.",
      "points": [
       [
-       2,
-       "Tap anywhere and type."
+       1,
+       "The title starts with today's date; Enter moves to the note."
       ],
       [
        3,
-       "Done closes it. An untouched new note isn't saved."
+       "The back arrow closes it. An untouched new note isn't saved."
       ]
      ]
     },
     {
      "title": "Turn notes into tasks",
      "shot": "note-card",
-     "text": "When a note is ready, convert it. The title becomes the task and the bullets become its notes.",
+     "text": "Each card has its tools: color, labels, archive and more. When a note is ready, convert it: the title becomes the task and the lines become its notes.",
      "points": [
       [
-       1,
-       "Convert to task sends it to the tray."
+       5,
+       "More › Convert to task sends it to the tray."
+      ],
+      [
+       2,
+       "Background options colors the card."
       ],
       [
        3,
-       "Color tints the card."
+       "Add label: tick on or off, or type a new one."
       ],
       [
        4,
-       "Labels: tick on or off, or type a new one."
+       "Archive puts it away without deleting it."
+      ]
+     ]
+    },
+    {
+     "title": "Archive and Trash",
+     "shot": "notes-trash",
+     "text": "Deleted notes wait in Trash for 7 days, so a mistake is easy to undo. Archived notes are kept under Archive.",
+     "points": [
+      [
+       3,
+       "Restore puts a note back."
+      ],
+      [
+       2,
+       "Empty Trash deletes them all now."
       ]
      ]
     },
@@ -368,7 +387,7 @@
        "“Success. No rows returned”"
       ]
      ],
-     "text": "Some features need a one-time database change, shipped as numbered files in dayforge/supabase/migrations. Run each one once, in order. Note labels need 008_note_labels.sql; admin roles need 009_admin_roles.sql."
+     "text": "Some features need a one-time database change, shipped as numbered files in dayforge/supabase/migrations. Run each one once, in order. Note labels need 008_note_labels.sql; admin roles need 009_admin_roles.sql; note titles, Archive and Trash need 010_keep_notes.sql."
     },
     {
      "title": "This guide keeps itself current",

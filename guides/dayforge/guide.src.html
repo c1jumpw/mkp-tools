@@ -4,7 +4,7 @@
 <!--
   =============================================================================
   FILE: dayforge guide (source: src/dayforge.src.html -> build_guides.py)
-  VERSION: v3 (2026-12-09; v2 2026-11-18; v1 2026-10-30)
+  VERSION: v4 (2026-12-09; v3 2026-12-09; v2 2026-11-18; v1 2026-10-30)
   PURPOSE
     Visual user guide for DayForge. Two audiences:
       - Everyday use: planning, notes, routines, export, menus.
@@ -23,7 +23,8 @@
   EDGE CASES / ASSUMPTIONS
     - Section filtering (Everyone / Everyday / Admin) and the remembered
       choice use localStorage inside try/catch; the page works without it.
-    - Note labels (Notes > Labels) need database update 008 to be run.
+    - Note labels need database update 008; titles, Archive and Trash
+      need 010 (both already applied in the mkp-tools project).
   REVISION HISTORY
     v1 — initial guide.
     v2 — moved into the repo (guides/) so screenshots refresh on every
@@ -33,6 +34,9 @@
     v3 — 2026-12-09: "Straight to a note on your phone", the new database
          home (mkp-tools project, dayforge schema) and the new hosting home
          (Vercel team C3's projects, published by GitHub Actions) in A1/A2.
+    v4 — 2026-12-09: Notes chapter rewritten for the Keep-style Notes
+         screen (side menu, cards, open note, phone layout, Archive and
+         Trash, Edit labels); migration 010 in A3.
   =============================================================================
 -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -521,54 +525,74 @@ footer { border-top: 1px solid var(--line); padding-block: 22px 40px; color: var
 
     <section class="chapter" id="notes" data-for="user">
       <div class="chapter-head"><span class="num">07</span><h2>Notes</h2><span class="tag tag--user">Everyday</span></div>
-      <p>Notes are for anything that isn't a task yet. When a note is ready to act on, convert it: it becomes a task in the tray and the note is marked as converted.</p>
+      <p>Notes are for anything that isn't a task yet. Tap <b>Notes</b> at the top of the planner and they open on their own screen: your notes as cards, pinned ones first, with a side menu for labels, Archive and Trash. When a note is ready to act on, turn it into a task.</p>
       <div class="flow" role="img" aria-label="Note, then convert to task, then tray">
         <div class="node alt"><b>Note</b><small>Quick thoughts, lists, links</small></div>
         <span class="arrow" aria-hidden="true">→</span>
-        <div class="node"><b>Convert to task</b><small>Title becomes the task name, bullets become its notes</small></div>
+        <div class="node"><b>Convert to task</b><small>The title becomes the task name, the lines become its notes</small></div>
         <span class="arrow" aria-hidden="true">→</span>
         <div class="node"><b>Tray</b><small>Ready to schedule</small></div>
       </div>
-      <figure class="shot" data-src="notes" data-alt="Notes panel on a phone">
-        <figcaption><b>Notes</b> on a phone. Pinned notes stay at the top.</figcaption>
+      <figure class="shot" data-src="notes" data-alt="The Notes screen on a computer">
+        <figcaption><b>The Notes screen</b> on a computer. Pinned notes come first, then the rest, newest first.</figcaption>
         <ol class="legend">
-          <li><span><b>Capture box.</b> Tap it and today's date appears as the title (e.g. "Oct 30, 2026:"). Type, then tap <b>Add</b>.</span></li>
-          <li><span><b>Search</b> looks through the full text of every note.</span></li>
-          <li><span><b>Labels</b> opens Manage labels: create, rename or delete them.</span></li>
-          <li><span><b>Label filters.</b> Tap one to see only those notes; tap it again for all. New notes added while a label is selected get that label.</span></li>
-          <li><span><b>Pin</b> keeps the note at the top. It's colored when pinned.</span></li>
-          <li><span><b>Edit</b> opens the note full screen. Tapping the note does the same.</span></li>
+          <li><span><b>Main menu</b> shows the side menu in full or as icons only.</span></li>
+          <li><span><b>Side menu:</b> Notes, each of your labels, Edit labels, Archive and Trash. Click a label to see only its notes.</span></li>
+          <li><span><b>Search</b> looks through every note's title and text.</span></li>
+          <li><span><b>Grid or list:</b> cards side by side, or one under another. Each device remembers your choice.</span></li>
+          <li><span><b>×</b> goes back to the planner.</span></li>
+          <li><span><b>Take a note…</b> opens a new note right there, with today's date as the title. Click outside it, or Close, when you're done.</span></li>
+          <li><span><b>Pinned</b> notes stay on top; everything else is under <b>Others</b>.</span></li>
         </ol>
       </figure>
       <div class="pair">
-        <figure class="shot" data-src="note-card" data-alt="One note card and its actions">
-          <figcaption><b>A note card.</b> Long notes show the first few lines and "+N more…".</figcaption>
+        <figure class="shot" data-src="note-card" data-alt="A note card with its tools">
+          <figcaption><b>A note card.</b> On a computer its tools appear when you point at it; on a phone, open the note. Click a label on a card to see every note with that label.</figcaption>
           <ol class="legend">
-            <li><span><b>Convert to task</b> sends it to the tray. <b>Delete</b> removes it.</span></li>
-            <li><span><b>Files</b> attach or view files on this note.</span></li>
-            <li><span><b>Color</b> tints the whole card.</span></li>
-            <li><span><b>Labels</b> tick labels on or off, or type a new one.</span></li>
-            <li><span><b>Label pill.</b> Tap it to filter by that label.</span></li>
+            <li><span><b>Pin</b> keeps it on top. Filled in when pinned.</span></li>
+            <li><span><b>Background options:</b> color the whole card.</span></li>
+            <li><span><b>Add label:</b> tick labels on or off, or type a new one.</span></li>
+            <li><span><b>Archive</b> puts it away without deleting it.</span></li>
+            <li><span><b>More:</b> Delete note, Convert to task, Make a copy.</span></li>
           </ol>
         </figure>
-        <figure class="shot" data-src="note-editor" data-alt="Full-screen note editor">
-          <figcaption><b>Editing a note.</b> Changes save on their own as you type, and the moment you leave the app.</figcaption>
+        <figure class="shot" data-src="note-editor" data-alt="An open note on a phone">
+          <figcaption><b>An open note</b> on a phone. It saves as you type and the moment you leave the app.</figcaption>
           <ol class="legend">
-            <li><span><b>Labels</b> for this note. Tap to show or hide the picker.</span></li>
-            <li><span><b>The note</b> fills the screen above the keyboard.</span></li>
-            <li><span><b>Done</b> saves anything pending and closes.</span></li>
+            <li><span><b>Back arrow</b> saves and closes.</span></li>
+            <li><span><b>Pin</b> it to the top.</span></li>
+            <li><span><b>Archive</b> it (closes the note).</span></li>
+            <li><span><b>Title.</b> Press Enter to move to the note.</span></li>
+            <li><span><b>The note</b> itself. It grows as you type.</span></li>
+            <li><span><b>Color, labels and files:</b> the first three buttons along the bottom.</span></li>
+            <li><span><b>More:</b> Delete note, Convert to task, Make a copy.</span></li>
           </ol>
         </figure>
+      </div>
+      <div class="pair">
+        <figure class="shot" data-src="notes-phone" data-alt="Notes on a phone">
+          <figcaption><b>Notes on a phone:</b> two columns of cards.</figcaption>
+          <ol class="legend">
+            <li><span><b>Menu:</b> labels, Edit labels, Archive and Trash.</span></li>
+            <li><span><b>Search your notes.</b></span></li>
+            <li><span><b>Grid or list.</b> The <b>×</b> next to it goes back to the planner.</span></li>
+            <li><span><b>+</b> starts a new note.</span></li>
+          </ol>
+        </figure>
+        <div>
+          <div class="note"><strong>On a computer</strong>An open note shows as a card in the middle of the screen. Click outside it, press Esc, or click Close.</div>
+          <div class="note"><strong>Undo</strong>Archiving, deleting and restoring a note show <b>Undo</b> at the bottom of the screen for a few seconds.</div>
+        </div>
       </div>
       <h3>Straight to a note on your phone</h3>
       <p>On a phone, DayForge opens directly to a note, so you can jot something down right away. The same happens when you come back after more than a minute away.</p>
       <div class="pair">
         <figure class="shot" data-src="quick-note" data-alt="DayForge opened straight to a new note on a phone">
-          <figcaption><b>Opening DayForge on a phone.</b></figcaption>
+          <figcaption><b>Opening DayForge on a phone.</b> A new note, or the note you edited in the last 15 minutes.</figcaption>
           <ol class="legend">
-            <li><span><b>New note,</b> or <b>Editing note</b> when it reopened the note you edited in the last 15 minutes.</span></li>
-            <li><span><b>Tap anywhere</b> to bring up the keyboard and type. It starts with today's date.</span></li>
-            <li><span><b>Done</b> closes the note. A new note you didn't type in isn't saved.</span></li>
+            <li><span><b>Title</b> starts with today's date. Type after it, or press Enter to go to the note.</span></li>
+            <li><span><b>Tap here</b> to bring up the keyboard and type.</span></li>
+            <li><span><b>Back arrow</b> closes it. A new note you didn't type in isn't saved.</span></li>
           </ol>
         </figure>
         <div>
@@ -576,30 +600,42 @@ footer { border-top: 1px solid var(--line); padding-block: 22px 40px; color: var
           <div class="note"><strong>Nothing gets lost</strong>Text saves as you type and when you leave the app. If you're offline, it's kept on the phone and saved when you're back; the note says "Not saved yet · kept on this device" until then.</div>
         </div>
       </div>
+      <h3>Archive and Trash</h3>
+      <p><b>Archive</b> keeps a note but takes it off the Notes screen; find it under Archive in the side menu and unarchive it from there. <b>Delete note</b> moves it to <b>Trash</b>, where it stays for 7 days before it's deleted for good.</p>
+      <figure class="shot" data-src="notes-trash" data-alt="Trash on a computer">
+        <figcaption><b>Trash.</b> Notes here can be read but not edited.</figcaption>
+        <ol class="legend">
+          <li><span><b>Trash</b> in the side menu.</span></li>
+          <li><span><b>Empty Trash</b> deletes everything in it now, after you confirm.</span></li>
+          <li><span><b>Restore</b> puts the note back where it was.</span></li>
+          <li><span><b>Delete forever,</b> after you confirm. This can't be undone.</span></li>
+        </ol>
+      </figure>
       <h3>Typing shortcuts</h3>
-      <p>Notes build an outline as you type. A dash (<code>-</code>) is a main point, a star (<code>*</code>) is a sub-point.</p>
+      <p>Notes build an outline as you type. A dash (<code>-</code>) is a main point, a star (<code>*</code>) is a sub-point. Cards show them as bullets.</p>
       <div class="table-wrap">
         <table>
           <thead><tr><th>You type</th><th>What happens</th></tr></thead>
           <tbody>
-            <tr><td><kbd>Enter</kbd> after the title</td><td class="wrap-ok">The next line starts with <code>- </code></td></tr>
+            <tr><td><kbd>Enter</kbd> in the title</td><td class="wrap-ok">Moves to the note, which starts with <code>- </code></td></tr>
             <tr><td><kbd>Enter</kbd> after a point</td><td class="wrap-ok">The next line continues the same kind: <code>- </code> after a dash, <code>* </code> after a star</td></tr>
             <tr><td><kbd>Space</kbd> <kbd>Space</kbd> on an empty <code>-</code></td><td class="wrap-ok">It flips to <code>*</code> (a sub-point). Do it again to flip back</td></tr>
             <tr><td><kbd>Enter</kbd> on an empty point</td><td class="wrap-ok">Skips a line and keeps the same kind of point</td></tr>
             <tr><td><kbd>Enter</kbd> twice on empty points</td><td class="wrap-ok">Starts a new topic with <code>--)</code></td></tr>
-            <tr><td><code>--)</code> anywhere</td><td class="wrap-ok">When you tap Add, the text after it becomes a separate note</td></tr>
+            <tr><td><code>--)</code> anywhere</td><td class="wrap-ok">When you close the note, the text after it becomes a separate note (its first line is the title)</td></tr>
           </tbody>
         </table>
       </div>
-      <figure class="shot" data-src="labels-manage" data-alt="Manage labels panel">
-        <figcaption><b>Manage labels</b> (the Labels button next to search). Shows how many notes use each label.</figcaption>
+      <figure class="shot" data-src="edit-labels" data-alt="Edit labels">
+        <figcaption><b>Edit labels</b> (side menu). A note can have several labels.</figcaption>
         <ol class="legend">
+          <li><span><b>Create new label:</b> type a name, then ✓ or Enter.</span></li>
           <li><span><b>Rename</b> by editing the name; it saves when you leave the field. Every note follows.</span></li>
-          <li><span><b>Delete</b> removes the label from its notes. The notes themselves stay.</span></li>
-          <li><span><b>New label</b> then <b>Add</b>.</span></li>
+          <li><span><b>Delete:</b> the label icon turns into a bin when you point at it. The notes themselves stay.</span></li>
+          <li><span><b>Done</b> closes it.</span></li>
         </ol>
       </figure>
-      <div class="note"><strong>Also in notes</strong>Web links become tappable and open in a new tab. Each card shows when it was created and last edited. The <b>Show converted</b> box brings converted notes back into view.</div>
+      <div class="note"><strong>Also in notes</strong>Web links open in a new tab. An open note shows when it was last edited. Notes turned into tasks are hidden from Notes; <b>Show … turned into tasks</b> brings them back, with a <b>Task</b> chip. Older notes show their first line as the title until you edit them.</div>
     </section>
 
     <section class="chapter" id="voice" data-for="user">
@@ -614,7 +650,7 @@ footer { border-top: 1px solid var(--line); padding-block: 22px 40px; color: var
       <div class="note note--warn"><strong>On iPhone</strong>Live transcription often doesn't start in Safari. The recording is still saved; you'll see a message saying transcription couldn't start.</div>
       <h3>Attach files</h3>
       <ol class="steps">
-        <li>In a task, tap <b>+ Add file</b>; in a note, tap <b>Files ▾</b>. Any file type works.</li>
+        <li>In a task, tap <b>+ Add file</b>; in an open note, tap the paperclip (<b>Files</b>). Any file type works.</li>
         <li>Give it a label if you like (<b>Label this file</b>). Photos are resized before upload to save space.</li>
         <li>Tap a photo to view it full size, or any other file to download it. The <b>✕</b> badge deletes it after you confirm.</li>
       </ol>
@@ -715,7 +751,7 @@ footer { border-top: 1px solid var(--line); padding-block: 22px 40px; color: var
 
     <section class="chapter" id="database" data-for="admin">
       <div class="chapter-head"><span class="num">A3</span><h2>Database updates</h2><span class="tag tag--admin">Admin</span></div>
-      <div class="note"><strong>New home since Dec 9, 2026</strong>DayForge's database is now the <code>dayforge</code> section of the shared <b>mkp-tools</b> Supabase project (c3jumpw's organization). Everything through <code>009</code> is already set up there, so there is nothing below to run today. Future updates are run in that project. Each person's data moves over by itself the first time they sign in after the change; the old project is left untouched as a backup.</div>
+      <div class="note"><strong>New home since Dec 9, 2026</strong>DayForge's database is now the <code>dayforge</code> section of the shared <b>mkp-tools</b> Supabase project (c3jumpw's organization). Everything through <code>010</code> is already set up there, so there is nothing below to run today. Future updates are run in that project. Each person's data moves over by itself the first time they sign in after the change; the old project is left untouched as a backup.</div>
       <p>Some features need a one-time database change, shipped as a numbered <code>.sql</code> file in <code>dayforge/supabase/migrations</code>. Run each one once, in order.</p>
       <ol class="steps">
         <li>Open Supabase and the DayForge project.</li>
@@ -735,6 +771,7 @@ footer { border-top: 1px solid var(--line); padding-block: 22px 40px; color: var
             <tr><td><code>007_note_pinning.sql</code></td><td class="wrap-ok">Pinning notes</td></tr>
             <tr><td><code>008_note_labels.sql</code></td><td class="wrap-ok">Note labels and label filters. Safe to run more than once</td></tr>
             <tr><td><code>009_admin_roles.sql</code></td><td class="wrap-ok">Admin roles: ⋮ › Admin, admin-only What's new notes. Makes the first account the first admin. Safe to run more than once</td></tr>
+            <tr><td><code>010_keep_notes.sql</code></td><td class="wrap-ok">Note titles, Archive and Trash on the Notes screen. Safe to run more than once</td></tr>
           </tbody>
         </table>
       </div>
@@ -762,7 +799,8 @@ footer { border-top: 1px solid var(--line); padding-block: 22px 40px; color: var
           <tbody>
             <tr><td class="wrap-ok">An old version on a phone</td><td class="wrap-ok">⋮ › Refresh app. On a home-screen app there's no pull-to-refresh, so this is the way.</td></tr>
             <tr><td class="wrap-ok">"Labels need a one-time database update"</td><td class="wrap-ok">Run <code>008_note_labels.sql</code> (A3), then Refresh app.</td></tr>
-            <tr><td class="wrap-ok">A note won't save, or Add does nothing</td><td class="wrap-ok">Read the red message at the top of Notes. A missing database update is the usual cause.</td></tr>
+            <tr><td class="wrap-ok">"This needs a one-time database update first (migration 010)"</td><td class="wrap-ok">Run <code>010_keep_notes.sql</code> (A3), then Refresh app.</td></tr>
+            <tr><td class="wrap-ok">A note won't save, or archiving or deleting does nothing</td><td class="wrap-ok">Read the message at the bottom of the screen or in the open note. A missing database update is the usual cause; it names the file to run.</td></tr>
             <tr><td class="wrap-ok">Voice note has no transcript</td><td class="wrap-ok">Expected on many iPhones. The audio is saved; download it from the task.</td></tr>
             <tr><td class="wrap-ok">Downloaded audio won't play</td><td class="wrap-ok">Use <b>Download audio (.wav)</b>; it plays everywhere.</td></tr>
             <tr><td class="wrap-ok">Exported events don't match the app</td><td class="wrap-ok">The file is a snapshot. Export again after changes.</td></tr>

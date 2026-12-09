@@ -20,6 +20,21 @@ Put a new release at the top, below this section:
 - Keep the date and title of a published release unchanged: they identify it, and changing them shows it again as new.
 - The build checks this file and fails on a typo in a tag or kind.
 
+## 2026-12-09 · Notes get a new look
+- New: Notes opens on its own screen, laid out like a notes app: your notes as cards side by side, pinned ones on top, and a side menu with your labels, Archive and Trash.
+- New: Notes have a Title. Older notes show their first line as the title until you edit them.
+- New: Archive puts a note away without deleting it. Find it under Archive in the side menu.
+- New: Deleting a note moves it to Trash for 7 days, so you can restore it. Archiving, deleting and restoring all offer Undo.
+- New: Switch between a grid of cards and a single list. Each device remembers your choice.
+- New: Make a copy of a note from its More menu.
+- Improved: Note colors fill the whole card in softer shades, with three more to choose from.
+- Improved: On a computer, a note's tools (color, labels, archive, more) appear when you point at it, and a note opens as a card in the middle of the screen.
+- Improved: Pinning or coloring a note no longer changes its "Edited" time.
+- Changed: The capture box is now "Take a note…" on a computer and the + button on a phone. Text after --) still becomes its own note, now when you close the note.
+- Changed: Labels are created, renamed and deleted under Edit labels in the side menu.
+- [Admins] Changed: Database update 010_keep_notes.sql adds note titles, Archive and Trash. It's already applied to the mkp-tools project.
+- [Admins] Changed: Notes that have been in Trash for 7 days are deleted for good the next time someone opens DayForge.
+
 ## 2026-12-09 · New hosting home [Admins]
 - [Admins] Changed: DayForge is now hosted in the Vercel team C3's projects (project mkp-tools-dayforge) with the other mkp tools. The address stays dayforge.mkcworkspace.com.
 - [Admins] Changed: GitHub Actions publishes each change (workflow "Deploy DayForge"). It needs the VERCEL_TOKEN repository secret once; see the README.

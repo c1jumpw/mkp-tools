@@ -1,6 +1,6 @@
 -- =============================================================================
 -- DayForge database schema
--- VERSION: v2 (2026-11-22)
+-- VERSION: v3 (2026-12-09)
 -- =============================================================================
 -- Everything DayForge stores lives in its own Postgres schema, `dayforge`, so
 -- it can share a Supabase project with other tools (since v2 it lives in the
@@ -21,6 +21,8 @@
 --                    admin is added by hand, no sign-up trigger (see the
 --                    admin section);
 --                    grants for the Data API at the end.
+--   v3  2026-12-09  Keep-style Notes: notes.title, notes.archived,
+--                    notes.trashed_at (+ index), same as migrations/010.
 -- =============================================================================
 
 create schema if not exists dayforge;
@@ -140,6 +142,9 @@ create table if not exists notes (
   color text,
   pinned boolean not null default false,
   label_ids uuid[] not null default '{}',  -- ids from note_labels below; empty = unlabeled (migration 008)
+  title text,                              -- NULL = older note whose first line is its title (migration 010)
+  archived boolean not null default false, -- listed under Archive (migration 010)
+  trashed_at timestamptz,                  -- in Trash since; deleted for good after 7 days (migration 010)
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -153,6 +158,12 @@ create policy "own notes" on notes for all
 create index if not exists notes_user_created_idx on notes (user_id, created_at desc);
 create index if not exists notes_user_pinned_created_idx on notes (user_id, pinned desc, created_at desc);
 create index if not exists notes_label_ids_gin on notes using gin (label_ids);
+-- An existing project created from schema v2 gets the three columns above here
+-- (create table if not exists won't add them).
+alter table notes add column if not exists title text;
+alter table notes add column if not exists archived boolean not null default false;
+alter table notes add column if not exists trashed_at timestamptz;
+create index if not exists notes_user_trashed_idx on notes (user_id, trashed_at) where trashed_at is not null;
 
 -- =============================================================================
 -- Note labels / categories (added in migrations/008_note_labels.sql for

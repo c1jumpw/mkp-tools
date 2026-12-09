@@ -1,7 +1,7 @@
 """
 =============================================================================
 FILE: guides/dayforge/shots.py
-VERSION: v3 (2026-12-09)
+VERSION: v4 (2026-12-09)
 =============================================================================
 PURPOSE
   Captures every DayForge figure used by the guide and the getting-started
@@ -34,6 +34,11 @@ REVISION HISTORY
                   quick-note (phone with touch, opens straight to a new
                   note); Account settings gains the "When I open DayForge"
                   marker. open_page(touch=, extra_init=).
+  v4  2026-12-09  Keep-style Notes screen: example notes gain title /
+                  archived / trashed_at (one archived, one in Trash); new
+                  captures notes (computer), notes-phone, notes-trash,
+                  edit-labels (replaces labels-manage); note-card,
+                  note-editor and quick-note retaken with the new markers.
 =============================================================================
 """
 import datetime as dt
@@ -110,8 +115,9 @@ LABELS = [dict(id='l1', user_id=UID, name='Work', sort_order=0, created_at=NOW),
 
 
 def note(i, content, **kw):
-    r = dict(id=f'n{i}', user_id=UID, content=content, converted=False, converted_task_id=None, color=None,
-             pinned=False, label_ids=[], created_at=NOW, updated_at=NOW)
+    """An example note row. title=None means an older note whose first line is its title."""
+    r = dict(id=f'n{i}', user_id=UID, content=content, title=None, converted=False, converted_task_id=None, color=None,
+             pinned=False, label_ids=[], archived=False, trashed_at=None, created_at=NOW, updated_at=NOW)
     r.update(kw)
     return r
 
@@ -121,11 +127,18 @@ def datelabel(off):
     return f"{x.strftime('%b')} {x.day}, {x.year}"
 
 
+TRASHED_AT = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=2)).isoformat()
 NOTES = [
-    note(1, f'{datelabel(0)}: Trip ideas\n- Book flights\n- Pick a hotel\n* check the cancellation policy\n* ask about breakfast', pinned=True, color='blue', label_ids=['l2', 'l3']),
+    note(1, '- Book flights\n- Pick a hotel\n* check the cancellation policy\n* ask about breakfast', title=f'{datelabel(0)}: Trip ideas',
+         pinned=True, color='blue', label_ids=['l2', 'l3']),
+    note(6, '- Renew passport\n- Car inspection', title='Errands', pinned=True),
     note(2, f'{datelabel(-1)}: Q4 planning\n- Draft budget\n- Review hires\n- Book offsite https://example.com/venues', label_ids=['l1']),
     note(3, f'{datelabel(-2)}: Groceries\n- milk\n- eggs\n- coffee', color='green'),
+    note(5, 'Door code 4417. Wifi is "workshop-guest".', title='', color='yellow'),
+    note(7, '- The Overstory\n- Klara and the Sun\n- Piranesi', title='Book club picks', color='purple', label_ids=['l3']),
     note(4, f'{datelabel(-4)}: Podcast idea\n- Interview format\n- 20 minutes max', label_ids=['l3'], converted=True),
+    note(8, 'Receipts from the spring trip', title='Old receipts', archived=True),
+    note(9, 'Scratch idea for the newsletter', title='Draft slogan', trashed_at=TRASHED_AT),
 ]
 TABLES = {'tasks': TASKS, 'task_completions': [], 'routines': ROUTINES, 'routine_items': ROUTINE_ITEMS,
           'notes': NOTES, 'note_labels': LABELS, 'task_attachments': [], 'note_attachments': [],
@@ -298,13 +311,13 @@ def run(out):
         # ---- Quick note on open (phone: a touch screen, opens to a new note) ----
         ctx, pg = open_page(b, 390, 844, 2, role='user', seen_release=_releases[0]['id'], touch=True,
                             extra_init="localStorage.setItem('dayforge-quick-note', 'new');")
-        box = pg.get_by_label('New note', exact=True)
-        box.wait_for()
+        dlg = pg.get_by_role('dialog', name='New note')
+        dlg.wait_for()
         pg.wait_for_timeout(300)
         capture(pg, out, 'quick-note', 'viewport', [
-            (1, pg.get_by_role('heading', name='New note'), 'left'),
-            (2, box, 'center'),
-            (3, pg.get_by_role('heading', name='New note').locator('xpath=..').get_by_role('button', name='Done'), 'left'),
+            (1, dlg.get_by_label('Title', exact=True), 'left'),
+            (2, dlg.get_by_label('Note', exact=True), 'center'),
+            (3, dlg.get_by_role('button', name='Close'), 'right'),
         ])
         ctx.close()
 
@@ -402,44 +415,76 @@ def run(out):
         capture(pg, out, 'phone-dashboard', 'viewport')
         ctx.close()
 
-        # ---- Notes (phone) ----
-        ctx, pg = open_page(b, 390, 844, 2)
+        # ---- Notes screen (computer) ----
+        ctx, pg = open_page(b, 1280, 900, 1.5)
         pg.get_by_role('button', name=re.compile('^Notes')).click()
+        pg.get_by_role('button', name='Take a note…').wait_for()
         pg.wait_for_timeout(300)
-        first_card = pg.get_by_text('Trip ideas').first.locator('xpath=ancestor::div[contains(@class,"plate")][1]')
+        nav = pg.get_by_role('navigation', name='Notes menu')
         capture(pg, out, 'notes', 'viewport', [
-            (1, pg.get_by_placeholder(re.compile('^Jot anything')), 'top'),
-            (2, pg.get_by_placeholder('Search notes…'), 'left'),
-            (3, pg.locator('[aria-expanded]').filter(has_text='Labels').first, 'left'),
-            (4, pg.get_by_role('group', name='Filter notes by label'), 'left'),
-            (5, first_card.get_by_label(re.compile('pin', re.I)).first, 'left'),
-            (6, first_card.get_by_label('Edit note'), 'left'),
+            (1, pg.get_by_role('button', name='Main menu'), 'right'),
+            (2, nav.get_by_text('Travel', exact=True), 'right'),
+            (3, pg.get_by_label('Search notes'), 'left'),
+            (4, pg.get_by_role('button', name='List view'), 'left'),
+            (5, pg.get_by_role('button', name='Back to planner'), 'left'),
+            (6, pg.get_by_role('button', name='Take a note…'), 'left'),
+            (7, pg.locator('.keep-notes').get_by_role('heading', name='Pinned', exact=True), 'left'),
         ])
-        capture(pg, out, 'note-card', first_card, [
-            (1, first_card.get_by_role('button', name='Convert to task'), 'left'),
-            (2, first_card.get_by_role('button', name=re.compile('^Files')), 'top'),
-            (3, first_card.get_by_role('button', name=re.compile('Color')), 'top'),
-            (4, first_card.get_by_role('button', name=re.compile('^Labels')), 'top'),
-            (5, first_card.get_by_role('button', name='Travel'), 'left'),
+        card = pg.locator('[data-note-id="n6"]')  # no labels, so the toolbar markers sit clear of the chips
+        card.hover()
+        pg.wait_for_timeout(300)
+        capture(pg, out, 'note-card', card, pad=10, pins=[
+            (1, card.get_by_role('button', name='Unpin note'), 'right'),
+            (2, card.get_by_role('button', name='Background options'), 'top'),
+            (3, card.get_by_role('button', name='Add label'), 'top'),
+            (4, card.get_by_role('button', name='Archive'), 'top'),
+            (5, card.get_by_role('button', name='More'), 'top'),
         ])
-        pg.get_by_text('Trip ideas').first.click()
-        pg.wait_for_timeout(200)
-        pg.get_by_role('button', name='Edit labels ▾').click()
-        capture(pg, out, 'note-editor', {'x': 0, 'y': 0, 'width': 390, 'height': 360}, [
-            (1, pg.get_by_role('button', name='Hide labels ▴'), 'left'),
-            (2, pg.locator('textarea').last, 'top'),
-            (3, pg.get_by_role('button', name='Done', exact=True), 'left'),
+        nav.get_by_role('button', name='Trash').click()
+        trashed = pg.locator('[data-note-id="n9"]')
+        trashed.wait_for()
+        trashed.hover()
+        pg.wait_for_timeout(300)
+        capture(pg, out, 'notes-trash', {'x': 0, 'y': 0, 'width': 1280, 'height': 470}, [
+            (1, nav.get_by_role('button', name='Trash'), 'right'),
+            (2, pg.get_by_role('button', name='Empty Trash'), 'right'),
+            (3, trashed.get_by_role('button', name='Restore'), 'right'),
+            (4, trashed.get_by_role('button', name='Delete forever'), 'left'),
+        ])
+        nav.get_by_role('button', name='Edit labels').click()
+        el = pg.get_by_role('dialog', name='Edit labels')
+        el.wait_for()
+        capture(pg, out, 'edit-labels', el, pad=12, pins=[
+            (1, el.get_by_label('Create new label', exact=True).last, 'right'),
+            (2, el.get_by_label('Rename label Ideas'), 'right'),
+            (3, el.get_by_role('button', name='Delete label Ideas'), 'left'),
+            (4, el.get_by_role('button', name='Done'), 'left'),
         ])
         ctx.close()
+
+        # ---- Notes on a phone + an open note ----
         ctx, pg = open_page(b, 390, 844, 2)
         pg.get_by_role('button', name=re.compile('^Notes')).click()
-        pg.wait_for_timeout(200)
-        pg.locator('[aria-expanded]').filter(has_text='Labels').first.click()
-        mg = pg.get_by_text('Manage labels', exact=True).locator('xpath=ancestor::div[contains(@class,"plate")][1]')
-        capture(pg, out, 'labels-manage', mg, [
-            (1, mg.locator('input').first, 'left'),
-            (2, mg.get_by_role('button', name='Delete').first, 'top'),
-            (3, mg.get_by_placeholder('New label'), 'left'),
+        pg.get_by_role('button', name='New note').wait_for()
+        pg.wait_for_timeout(300)
+        capture(pg, out, 'notes-phone', 'viewport', [
+            (1, pg.get_by_role('button', name='Main menu'), 'right'),
+            (2, pg.get_by_label('Search notes'), 'center'),
+            (3, pg.get_by_role('button', name='List view'), 'top'),
+            (4, pg.get_by_role('button', name='New note'), 'left'),
+        ])
+        pg.locator('[data-note-id="n1"] h3').click()
+        dlg = pg.get_by_role('dialog', name='Edit note')
+        dlg.wait_for()
+        pg.wait_for_timeout(300)
+        capture(pg, out, 'note-editor', 'viewport', [
+            (1, dlg.get_by_role('button', name='Close'), 'right'),
+            (2, dlg.get_by_role('button', name='Unpin note'), 'left'),
+            (3, dlg.get_by_role('button', name='Archive'), 'left'),
+            (4, dlg.get_by_label('Title', exact=True), 'left'),
+            (5, dlg.get_by_label('Note', exact=True), 'center'),
+            (6, dlg.get_by_role('button', name='Background options'), 'top'),
+            (7, dlg.get_by_role('button', name='More'), 'top'),
         ])
         ctx.close()
         b.close()

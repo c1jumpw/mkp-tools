@@ -1,7 +1,7 @@
 /**
  * =============================================================================
  * FILE: src/hooks/useDayForgeData.js
- * VERSION: v4 (previously v1-v3 — see REVISION HISTORY below)
+ * VERSION: v5 (previously v1-v4 — see REVISION HISTORY below)
  * =============================================================================
  * PURPOSE
  *   The single source of truth for all Supabase-backed app data: tasks,
@@ -57,13 +57,22 @@
  *         pass touch:false so tagging a note doesn't stamp it "Edited".
  *       - The labels fetch failing (migration 008 not run yet) is recorded
  *         in `noteLabelsError` instead of breaking the rest of the app.
+ *   v5 (2026-12-09) — Keep-style Notes (migration 010, lib/noteFields.js):
+ *       - addNotesBulk accepts { title, content } objects as well as plain
+ *         content strings.
+ *       - archiveNote, trashNote, restoreNote, deleteNotesBulk (Empty
+ *         trash) and copyNote (Make a copy). Archive/Trash/Restore don't
+ *         stamp a note "Edited", and archiving or trashing unpins it.
+ *       - Notes in Trash for 7+ days are deleted for good after loading
+ *         (best effort; a failure just retries on the next load).
+ *       - convertNoteToTask uses the note's title (noteToTaskFields).
  * =============================================================================
  */
 
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import { useAuth } from '../context/AuthContext'
-import { parseNoteDisplay } from '../lib/notesParsing'
+import { noteToTaskFields, getNoteFields, isTrashExpired } from '../lib/noteFields'
 import { normalizeLabelName, findLabelByName } from '../lib/noteLabels'
 
 export function useDayForgeData() {
@@ -95,7 +104,16 @@ export function useDayForgeData() {
     if (!c.error) setCompletions(c.data)
     if (!r.error) setRoutines(r.data)
     if (!ri.error) setRoutineItems(ri.data)
-    if (!n.error) setNotes(n.data)
+    if (!n.error) {
+      // Trash empties itself after 7 days (see lib/noteFields.js). Hide the
+      // expired ones now and delete them in the background.
+      const expired = n.data.filter((note) => isTrashExpired(note))
+      setNotes(expired.length ? n.data.filter((note) => !isTrashExpired(note)) : n.data)
+      if (expired.length) {
+        supabase.from('notes').delete().in('id', expired.map((note) => note.id))
+          .then(({ error }) => { if (error) console.warn('Trash clean-up failed; will retry next load', error) })
+      }
+    }
     if (!nl.error) setNoteLabels(nl.data)
     setNoteLabelsError(nl.error || null)
     setLoading(false)
@@ -233,15 +251,21 @@ export function useDayForgeData() {
    * Inserts one note row per string in `contents` in a single request —
    * used when a capture is split into multiple topics via
    * lib/notesParsing.js's splitIntoTopics() before this is called.
-   * @param {string[]} contents - raw text for each note to create.
+   * @param {(string|{title: string, content: string})[]} contents - each new
+   *   note: its text (old style, first line = title) or { title, content }.
    * @param {object} [extraFields={}] - extra columns applied to EVERY new
    *   row, e.g. { label_ids: [id] } when capturing while a label filter is
    *   active. Callers should only pass label_ids once labels exist (i.e.
    *   migration 008 has run), otherwise the insert fails on the missing column.
+   * @returns {Promise<object[]>} the created rows.
    */
   async function addNotesBulk(contents, extraFields = {}) {
     if (!contents.length) return []
-    const payload = contents.map((content) => ({ ...extraFields, content, user_id: user.id }))
+    const payload = contents.map((item) => ({
+      ...extraFields,
+      ...(typeof item === 'string' ? { content: item } : item),
+      user_id: user.id,
+    }))
     const { data, error } = await supabase.from('notes').insert(payload).select()
     if (error) throw error
     setNotes((prev) => [...data, ...prev]) // newest-first, matching the fetch order
@@ -272,6 +296,7 @@ export function useDayForgeData() {
     return data
   }
 
+  /** Deletes a note for good (Trash › Delete forever). */
   async function deleteNote(id) {
     const { error } = await supabase.from('notes').delete().eq('id', id)
     if (error) throw error
@@ -279,8 +304,55 @@ export function useDayForgeData() {
   }
 
   /**
-   * Creates a task from a note's parsed topic+bullets (topic becomes the
-   * task title, bullets become the task's `notes` field as a "- " list),
+   * Deletes several notes for good in one request (Trash › Empty trash).
+   * TODO: their attached files stay in storage, as with a single delete.
+   * @param {string[]} ids
+   */
+  async function deleteNotesBulk(ids) {
+    if (!ids.length) return
+    const { error } = await supabase.from('notes').delete().in('id', ids)
+    if (error) throw error
+    const gone = new Set(ids)
+    setNotes((prev) => prev.filter((n) => !gone.has(n.id)))
+  }
+
+  /**
+   * Archives or unarchives a note. Archiving unpins it (like Keep), and
+   * neither counts as editing it.
+   * @param {string} id
+   * @param {boolean} archived
+   */
+  function archiveNote(id, archived) {
+    return updateNote(id, archived ? { archived: true, pinned: false } : { archived: false }, { touch: false })
+  }
+
+  /** Moves a note to Trash (unpinned); it's deleted for good after 7 days. */
+  function trashNote(id) {
+    return updateNote(id, { trashed_at: new Date().toISOString(), pinned: false }, { touch: false })
+  }
+
+  /** Takes a note out of Trash, back to Notes or Archive (wherever it was). */
+  function restoreNote(id) {
+    return updateNote(id, { trashed_at: null }, { touch: false })
+  }
+
+  /**
+   * Make a copy: a new note with the same title, text, color and labels
+   * (not pinned, not converted, not archived).
+   * @param {object} note
+   * @returns {Promise<object>} the new note.
+   */
+  async function copyNote(note) {
+    const { title, body } = getNoteFields(note)
+    const extra = { color: note.color || null }
+    if (note.label_ids && note.label_ids.length) extra.label_ids = note.label_ids
+    const [created] = await addNotesBulk([{ title, content: body }], extra)
+    return created
+  }
+
+  /**
+   * Creates a task from a note (its title becomes the task title, its body
+   * lines become the task's `notes` field as a "- " list — noteToTaskFields),
    * then marks the source note as converted and links it to the new task
    * via converted_task_id — the note is NOT deleted, so it stays visible
    * as a record of what was already acted on (see migration 003's comment
@@ -292,10 +364,10 @@ export function useDayForgeData() {
    * @returns {Promise<object>} the newly created task.
    */
   async function convertNoteToTask(note) {
-    const { topic, bullets } = parseNoteDisplay(note.content)
+    const { title, notes: taskNotes } = noteToTaskFields(note)
     const newTask = await addTask({
-      title: topic || note.content.slice(0, 80),
-      notes: bullets.length ? bullets.map((b) => `- ${b}`).join('\n') : null,
+      title,
+      notes: taskNotes,
       type: 'todo',
       category: 'personal',
       pinned: false,
@@ -407,6 +479,11 @@ export function useDayForgeData() {
     addNotesBulk,
     updateNote,
     deleteNote,
+    deleteNotesBulk,
+    archiveNote,
+    trashNote,
+    restoreNote,
+    copyNote,
     convertNoteToTask,
     createNoteLabel,
     renameNoteLabel,

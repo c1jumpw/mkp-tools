@@ -1,17 +1,22 @@
 {
- "version": "81f7a7f9a7",
+ "version": "95dc00a001",
  "updated": "Dec 9, 2026",
  "whatsNew": {
-  "version": "81f7a7f9a7",
+  "version": "95dc00a001",
   "date": "2026-12-09",
-  "title": "Straight to a note, safer saving, new database",
+  "title": "Notes get a new look",
   "items": [
-   "On a phone, DayForge opens straight to a note so you can start typing: the note you edited in the last 15 minutes, or a new one. It does the same when you come back after more than a minute away.",
-   "\u22ee \u203a Account settings \u203a \"When I open DayForge on this phone\" changes this or turns it off.",
-   "Notes save the moment you leave the app, not only after a pause in typing.",
-   "If a note can't save (no connection), your text is kept on the device and saved when you're back online.",
-   "Opening a note without changing it no longer updates its \"Edited\" time.",
-   "DayForge has moved to a new database. Sign in once more with your usual email and password and your tasks, notes and files come with you."
+   "Notes opens on its own screen, laid out like a notes app: your notes as cards side by side, pinned ones on top, and a side menu with your labels, Archive and Trash.",
+   "Notes have a Title. Older notes show their first line as the title until you edit them.",
+   "Archive puts a note away without deleting it. Find it under Archive in the side menu.",
+   "Deleting a note moves it to Trash for 7 days, so you can restore it. Archiving, deleting and restoring all offer Undo.",
+   "Switch between a grid of cards and a single list. Each device remembers your choice.",
+   "Make a copy of a note from its More menu.",
+   "Note colors fill the whole card in softer shades, with three more to choose from.",
+   "On a computer, a note's tools (color, labels, archive, more) appear when you point at it, and a note opens as a card in the middle of the screen.",
+   "Pinning or coloring a note no longer changes its \"Edited\" time.",
+   "The capture box is now \"Take a note\u2026\" on a computer and the + button on a phone. Text after --) still becomes its own note, now when you close the note.",
+   "Labels are created, renamed and deleted under Edit labels in the side menu."
   ]
  }
 }

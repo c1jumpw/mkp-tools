@@ -1,7 +1,7 @@
 /**
  * =============================================================================
  * FILE: src/components/Dashboard.jsx
- * VERSION: v14 (previously v1-v13 — see REVISION HISTORY below)
+ * VERSION: v15 (previously v1-v14 — see REVISION HISTORY below)
  * =============================================================================
  * PURPOSE
  *   The main authenticated screen: header (branding, actions, account menu),
@@ -118,6 +118,10 @@
  *       carries it out). Skipped while another window (task, routines,
  *       account, export, admin, tour) is open, so nothing in progress is
  *       covered.
+ *   v15 (2026-12-09) — Keep-style Notes screen (NotesPanel v19): passes the
+ *       archive, trash, restore, copy and empty-trash actions; the Notes
+ *       badge counts only notes still under Notes (not archived, trashed or
+ *       turned into tasks).
  * =============================================================================
  */
 
@@ -241,7 +245,7 @@ export default function Dashboard() {
 
   // Backlog count for the Notes header button's badge — notes not yet
   // converted into a task, i.e. still needing to be "sorted".
-  const unconvertedNotesCount = data.notes.filter((n) => !n.converted).length
+  const unconvertedNotesCount = data.notes.filter((n) => !n.converted && !n.archived && !n.trashed_at).length
 
   // Per-day task counts for the 7-day forecast strip's little "N tasks" labels.
   const taskCountByDate = useMemo(() => {
@@ -651,6 +655,11 @@ export default function Dashboard() {
           onAddBulk={data.addNotesBulk}
           onUpdate={data.updateNote}
           onDelete={data.deleteNote}
+          onDeleteMany={data.deleteNotesBulk}
+          onArchive={data.archiveNote}
+          onTrash={data.trashNote}
+          onRestore={data.restoreNote}
+          onCopy={data.copyNote}
           onConvert={data.convertNoteToTask}
           onCreateLabel={data.createNoteLabel}
           onRenameLabel={data.renameNoteLabel}
