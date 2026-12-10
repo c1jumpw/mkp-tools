@@ -127,7 +127,7 @@ DayForge uses the shared **mkp-tools** Supabase project (`gnhrdsndmjswkmcmoamr`,
 
 ## Calendar connections (Google Calendar)
 
-Set up once per project; everything is in this folder.
+Set up once per project; everything is in this folder. **Done in mkp-tools on 2026-12-09** (migration 011 applied, both functions deployed); the steps are for a fresh project or a redeploy after the function code changes.
 
 1. **Database:** run `supabase/migrations/011_calendar_connections.sql` (mirrored in `schema.sql`). It adds `calendar_connections` (each person's pasted iCal links, RLS like every other table), `calendar_feeds` (one private token per person) and `feed_tasks(token)`, a security-definer function that returns that person's timed tasks for the token and nothing else.
 2. **Edge Functions** (Supabase → Edge Functions, or the CLI from this folder):

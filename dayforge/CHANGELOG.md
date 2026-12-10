@@ -20,6 +20,11 @@ Put a new release at the top, below this section:
 - Keep the date and title of a published release unchanged: they identify it, and changing them shows it again as new.
 - The build checks this file and fails on a typo in a tag or kind.
 
+## 2026-12-09 · Calendar connections switched on
+- New: Calendar connections now work: paste a Google calendar's secret iCal link in ⋮ › Calendar connections to see its events on the planner, or create your private DayForge link to add in Google Calendar.
+- Security: When a calendar link redirects, DayForge checks every step the same way as the link itself.
+- [Admins] Changed: Migration 011 is applied in the mkp-tools project and the dayforge-ical and dayforge-feed functions are deployed. Both now use the project's publishable key, ahead of the legacy anon key's retirement.
+
 ## 2026-12-09 · A calendar-style planner
 - New: The planner looks and works like a calendar: your day hour by hour, or a whole week side by side. Switch with Day and Week at the top; each device remembers your choice.
 - New: A side menu on the left with New task, a month to jump to any date, and Planner, Notes, Routines, Export and Calendars.

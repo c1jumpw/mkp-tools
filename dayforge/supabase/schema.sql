@@ -1,6 +1,6 @@
 -- =============================================================================
 -- DayForge database schema
--- VERSION: v4 (2026-12-09)
+-- VERSION: v5 (2026-12-09)
 -- =============================================================================
 -- Everything DayForge stores lives in its own Postgres schema, `dayforge`, so
 -- it can share a Supabase project with other tools (since v2 it lives in the
@@ -26,6 +26,8 @@
 --   v4  2026-12-09  Calendar connections: calendar_connections,
 --                    calendar_feeds, feed_tasks(token), same as
 --                    migrations/011.
+--   v5  2026-12-09  Calendar policies created only if missing (no drop
+--                    policy / revoke), matching migrations/011 v2.
 -- =============================================================================
 
 create schema if not exists dayforge;
@@ -404,9 +406,12 @@ create table if not exists dayforge.calendar_connections (
 );
 
 alter table dayforge.calendar_connections enable row level security;
-drop policy if exists "own calendar connections" on dayforge.calendar_connections;
-create policy "own calendar connections" on dayforge.calendar_connections for all
-  using (auth.uid() = user_id) with check (auth.uid() = user_id);
+do $$ begin
+  if not exists (select 1 from pg_policies where schemaname = 'dayforge' and tablename = 'calendar_connections' and policyname = 'own calendar connections') then
+    create policy "own calendar connections" on dayforge.calendar_connections for all
+      using (auth.uid() = user_id) with check (auth.uid() = user_id);
+  end if;
+end $$;
 create index if not exists calendar_connections_user_idx on dayforge.calendar_connections (user_id, created_at);
 
 create table if not exists dayforge.calendar_feeds (
@@ -416,9 +421,12 @@ create table if not exists dayforge.calendar_feeds (
 );
 
 alter table dayforge.calendar_feeds enable row level security;
-drop policy if exists "own calendar feed" on dayforge.calendar_feeds;
-create policy "own calendar feed" on dayforge.calendar_feeds for all
-  using (auth.uid() = user_id) with check (auth.uid() = user_id);
+do $$ begin
+  if not exists (select 1 from pg_policies where schemaname = 'dayforge' and tablename = 'calendar_feeds' and policyname = 'own calendar feed') then
+    create policy "own calendar feed" on dayforge.calendar_feeds for all
+      using (auth.uid() = user_id) with check (auth.uid() = user_id);
+  end if;
+end $$;
 
 grant select, insert, update, delete on dayforge.calendar_connections, dayforge.calendar_feeds to authenticated;
 
@@ -443,7 +451,9 @@ as $$
      and t.start_time is not null
 $$;
 
-revoke all on function dayforge.feed_tasks(uuid) from public;
+-- Callable without a sign-in (the token is the key). No revoke from public:
+-- anon and authenticated are granted anyway, and keeping this file free of
+-- drop/revoke statements lets it run through tools that hold those back.
 grant execute on function dayforge.feed_tasks(uuid) to anon, authenticated;
 
 

@@ -1,7 +1,7 @@
 /**
  * =============================================================================
  * FILE: supabase/functions/dayforge-feed/index.ts   (Supabase Edge Function)
- * VERSION: v1 (2026-12-09)
+ * VERSION: v2 (2026-12-09)
  * =============================================================================
  * PURPOSE
  *   The private DayForge calendar link that Google Calendar (or Apple,
@@ -26,9 +26,30 @@
  *   - Google Calendar re-reads subscribed links on its own schedule (often
  *     every 12-24 hours); the refresh hints below are honoured by Apple and
  *     Outlook, ignored by Google.
+ *
+ * REVISION HISTORY
+ *   v1  2026-12-09  First version.
+ *   v2  2026-12-09  Uses the publishable key (SUPABASE_PUBLISHABLE_KEYS),
+ *                   falling back to the legacy anon key; semicolons in
+ *                   titles and notes are escaped correctly.
  * =============================================================================
  */
 import { createClient } from 'npm:@supabase/supabase-js@2.49.4'
+
+/**
+ * The project's publishable API key for calls made as the caller (row level
+ * security applies). Supabase provides SUPABASE_PUBLISHABLE_KEYS to every
+ * function; the legacy SUPABASE_ANON_KEY is only a fallback, since legacy
+ * keys are being retired.
+ */
+function publishableKey(): string {
+  try {
+    const keys = JSON.parse(Deno.env.get('SUPABASE_PUBLISHABLE_KEYS') || '{}')
+    const key = keys.default || Object.values(keys)[0]
+    if (key) return String(key)
+  } catch { /* fall through to the legacy key */ }
+  return Deno.env.get('SUPABASE_ANON_KEY') || ''
+}
 
 const PAST_DAYS = 30
 const FUTURE_DAYS = 180
@@ -99,7 +120,7 @@ Deno.serve(async (req: Request) => {
 
   let tasks: Task[] = []
   if (/^[0-9a-f-]{36}$/i.test(token)) {
-    const sb = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_ANON_KEY')!, {
+    const sb = createClient(Deno.env.get('SUPABASE_URL')!, publishableKey(), {
       db: { schema: 'dayforge' },
       auth: { persistSession: false },
     })

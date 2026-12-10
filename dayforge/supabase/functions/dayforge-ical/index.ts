@@ -1,7 +1,7 @@
 /**
  * =============================================================================
  * FILE: supabase/functions/dayforge-ical/index.ts   (Supabase Edge Function)
- * VERSION: v1 (2026-12-09)
+ * VERSION: v2 (2026-12-09)
  * =============================================================================
  * PURPOSE
  *   Fetches one of the signed-in person's connected calendars (an .ics link,
@@ -16,15 +16,38 @@
  * SECURITY
  *   - Reads the link with the CALLER'S token, so row level security only
  *     lets a person fetch their own calendars. No service_role key.
- *   - Only https links; local/private network addresses are refused.
+ *   - Only https links; local/private network addresses are refused, for
+ *     the link and for every redirect it leads to.
  *   - 15-second timeout and a 5 MB size cap.
  *
  * DEPLOY
  *   Deployed from this file to project mkp-tools (gnhrdsndmjswkmcmoamr):
  *   `supabase functions deploy dayforge-ical` or the Supabase MCP tool.
+ *
+ * REVISION HISTORY
+ *   v1  2026-12-09  First version.
+ *   v2  2026-12-09  Uses the publishable key (SUPABASE_PUBLISHABLE_KEYS),
+ *                   falling back to the legacy anon key. Redirects are
+ *                   followed by hand (max 3), each hop checked like the
+ *                   original link.
  * =============================================================================
  */
 import { createClient } from 'npm:@supabase/supabase-js@2.49.4'
+
+/**
+ * The project's publishable API key for calls made as the caller (row level
+ * security applies). Supabase provides SUPABASE_PUBLISHABLE_KEYS to every
+ * function; the legacy SUPABASE_ANON_KEY is only a fallback, since legacy
+ * keys are being retired.
+ */
+function publishableKey(): string {
+  try {
+    const keys = JSON.parse(Deno.env.get('SUPABASE_PUBLISHABLE_KEYS') || '{}')
+    const key = keys.default || Object.values(keys)[0]
+    if (key) return String(key)
+  } catch { /* fall through to the legacy key */ }
+  return Deno.env.get('SUPABASE_ANON_KEY') || ''
+}
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -53,7 +76,7 @@ Deno.serve(async (req: Request) => {
   }
   if (!/^[0-9a-f-]{36}$/i.test(id)) return json({ error: 'Bad request' }, 400)
 
-  const sb = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_ANON_KEY')!, {
+  const sb = createClient(Deno.env.get('SUPABASE_URL')!, publishableKey(), {
     global: { headers: { Authorization: auth } },
     db: { schema: 'dayforge' },
     auth: { persistSession: false },
@@ -72,9 +95,23 @@ Deno.serve(async (req: Request) => {
 
   const ctrl = new AbortController()
   const timer = setTimeout(() => ctrl.abort(), 15_000)
-  let res: Response
+  // Redirects are followed by hand (up to 3) so each hop gets the same
+  // https / no-private-address check as the original link.
+  let res!: Response
   try {
-    res = await fetch(url, { signal: ctrl.signal, redirect: 'follow', headers: { Accept: 'text/calendar, */*', 'User-Agent': 'DayForge calendar fetch' } })
+    let target = url
+    for (let hop = 0; ; hop++) {
+      res = await fetch(target, { signal: ctrl.signal, redirect: 'manual', headers: { Accept: 'text/calendar, */*', 'User-Agent': 'DayForge calendar fetch' } })
+      const loc = res.status >= 300 && res.status < 400 ? res.headers.get('location') : null
+      if (!loc) break
+      await res.body?.cancel()
+      const next = new URL(loc, target)
+      if (hop >= 3 || next.protocol !== 'https:' || PRIVATE_HOST.test(next.hostname)) {
+        clearTimeout(timer)
+        return json({ error: "That calendar link points somewhere DayForge can't read." }, 400)
+      }
+      target = next
+    }
   } catch {
     clearTimeout(timer)
     return json({ error: "The calendar didn't answer. Try again later." }, 502)
