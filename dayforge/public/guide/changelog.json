@@ -1,7 +1,30 @@
 {
  "app": "DayForge",
- "generated": "2026-12-09",
+ "generated": "2026-12-10",
  "releases": [
+  {
+   "id": "682741fa98",
+   "date": "2026-12-09",
+   "title": "Calendar connections switched on",
+   "audience": "everyone",
+   "items": [
+    {
+     "text": "Calendar connections now work: paste a Google calendar's secret iCal link in ⋮ › Calendar connections to see its events on the planner, or create your private DayForge link to add in Google Calendar.",
+     "audience": "everyone",
+     "kind": "new"
+    },
+    {
+     "text": "When a calendar link redirects, DayForge checks every step the same way as the link itself.",
+     "audience": "everyone",
+     "kind": "security"
+    },
+    {
+     "text": "Migration 011 is applied in the mkp-tools project and the dayforge-ical and dayforge-feed functions are deployed. Both now use the project's publishable key, ahead of the legacy anon key's retirement.",
+     "audience": "admins",
+     "kind": "changed"
+    }
+   ]
+  },
   {
    "id": "3d987b1966",
    "date": "2026-12-09",
@@ -774,6 +797,11 @@
   }
  ],
  "commits": [
+  {
+   "date": "2026-12-09",
+   "sha": "62a6fd8",
+   "subject": "DayForge: switch on calendar connections"
+  },
   {
    "date": "2026-12-09",
    "sha": "ca91ea6",

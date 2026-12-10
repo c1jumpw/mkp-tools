@@ -49,7 +49,8 @@
          new chapter 09 "Google Calendar" (calendar connections, the
          private DayForge link, export); the ⋮ menu gains Calendar
          connections; migration 011 and the calendar functions in A1, A3
-         and A5.
+         and A5. Later the same day: 011 and the functions are live in
+         mkp-tools (A3 note).
   =============================================================================
 -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -314,9 +315,9 @@ footer { border-top: 1px solid var(--line); padding-block: 22px 40px; color: var
     <p class="eyebrow">Help &amp; guide</p>
     <h1>Plan the day. <em>Catch the rest.</em></h1>
     <p class="lede">DayForge lays out your day or week like a calendar, keeps the tasks that don't have a time yet beside it, holds your notes, and shows the same plan on your phone and computer. This guide walks through every screen, menu and setting with real screenshots. The numbers on each picture match the list beside it.</p>
-    <p class="meta">Updated Dec 9, 2026 · Screenshots are retaken automatically with each update, using example data</p>
+    <p class="meta">Updated Dec 10, 2026 · Screenshots are retaken automatically with each update, using example data</p>
     <p class="hero-ctas"><a class="btn-tour" href="tour.html">Take the getting-started tour →</a></p>
-    <div class="note whats-new"><strong>What's new · 2026-12-09</strong><b>A calendar-style planner</b><ul><li>The planner looks and works like a calendar: your day hour by hour, or a whole week side by side. Switch with Day and Week at the top; each device remembers your choice.</li><li>A side menu on the left with New task, a month to jump to any date, and Planner, Notes, Routines, Export and Calendars.</li><li>Click an empty spot on the calendar to add a task that starts right there.</li><li>Drag tasks between hours and days, onto the &quot;all day&quot; row for a date without a time, or onto Unscheduled to take the time away. Undo appears after every move.</li><li>See your Google Calendar events on the planner. Paste a calendar&#x27;s secret iCal link in ⋮ › Calendar connections; events update every 15 minutes.</li><li>See your DayForge tasks in Google Calendar, from a private link you add there once.</li><li>Add a task, Pinned and Unscheduled now sit together in one panel on the right, which you can hide.</li><li>On a phone: the week across the top, pinned reminders just below, a + button for a new task, and Day, Unscheduled and Notes along the bottom. Press a task&#x27;s grip to drag it; scrolling never moves it.</li><li>A task opens as a cleaner card, with Date and time, Repeats and Pin as simple switches.</li><li>Calmer colors and type across the app, to match the Notes screen.</li><li>The Forecast strip; the month and the week strip take its place.</li></ul></div>
+    <div class="note whats-new"><strong>What's new · 2026-12-09</strong><b>Calendar connections switched on</b><ul><li>Calendar connections now work: paste a Google calendar&#x27;s secret iCal link in ⋮ › Calendar connections to see its events on the planner, or create your private DayForge link to add in Google Calendar.</li><li>When a calendar link redirects, DayForge checks every step the same way as the link itself.</li></ul></div>
     <div class="roles">
       <div class="role" data-for="user">
         <h2>Everyday use <span class="tag tag--user">Everyone</span></h2>
@@ -804,7 +805,7 @@ footer { border-top: 1px solid var(--line); padding-block: 22px 40px; color: var
       <div class="chapter-head"><span class="num">11</span><h2>What's new</h2><span class="tag tag--user">Everyday</span></div>
       <p>After DayForge is updated, a <b>What's new</b> card greets you once, listing every update since you last looked. It's remembered on your account, so reading it on your phone means it won't show again on your computer. You only see changes that apply to you; admins also see their own setup notes.</p>
       <div class="pair">
-        <figure class="shot shot--phone" data-src="whats-new" data-alt="What's new card after an update"><div class="frame" style="--w:378px"><button type="button" class="zoom" aria-label="Enlarge screenshot: What's new card after an update"><img src="img/whats-new.webp" width="756" height="1474" alt="What's new card after an update" loading="lazy" decoding="async"></button><span class="pin" data-n="1" data-a="left" style="--x:22.49%;--y:8.27%" aria-hidden="true">1</span><span class="pin" data-n="2" data-a="left" style="--x:7.67%;--y:15.78%" aria-hidden="true">2</span><span class="pin" data-n="3" data-a="top" style="--x:75.13%;--y:92.27%" aria-hidden="true">3</span></div>
+        <figure class="shot shot--phone" data-src="whats-new" data-alt="What's new card after an update"><div class="frame" style="--w:378px"><button type="button" class="zoom" aria-label="Enlarge screenshot: What's new card after an update"><img src="img/whats-new.webp" width="756" height="1474" alt="What's new card after an update" loading="lazy" decoding="async"></button><span class="pin" data-n="1" data-a="left" style="--x:22.49%;--y:8.27%" aria-hidden="true">1</span><span class="pin" data-n="2" data-a="left" style="--x:7.67%;--y:19.21%" aria-hidden="true">2</span><span class="pin" data-n="3" data-a="top" style="--x:75.13%;--y:92.27%" aria-hidden="true">3</span></div>
           <figcaption><b>What's new</b> on a phone, two updates since the last visit.</figcaption>
           <ol class="legend">
             <li><span><b>How many updates</b> you missed, or the date of the one update.</span></li>
@@ -844,7 +845,7 @@ footer { border-top: 1px solid var(--line); padding-block: 22px 40px; color: var
 
     <section class="chapter" id="database" data-for="admin">
       <div class="chapter-head"><span class="num">A3</span><h2>Database updates</h2><span class="tag tag--admin">Admin</span></div>
-      <div class="note"><strong>New home since Dec 9, 2026</strong>DayForge's database is now the <code>dayforge</code> section of the shared <b>mkp-tools</b> Supabase project (c3jumpw's organization). Everything through <code>010</code> was set up there on the move. Future updates are run in that project. Each person's data moves over by itself the first time they sign in after the change; the old project is left untouched as a backup.</div>
+      <div class="note"><strong>New home since Dec 9, 2026</strong>DayForge's database is now the <code>dayforge</code> section of the shared <b>mkp-tools</b> Supabase project (c3jumpw's organization). Everything through <code>011</code>, and both calendar functions, is set up there. Future updates are run in that project. Each person's data moves over by itself the first time they sign in after the change; the old project is left untouched as a backup.</div>
       <p>Some features need a one-time database change, shipped as a numbered <code>.sql</code> file in <code>dayforge/supabase/migrations</code>. Run each one once, in order.</p>
       <ol class="steps">
         <li>Open Supabase and the DayForge project.</li>
@@ -957,7 +958,7 @@ footer { border-top: 1px solid var(--line); padding-block: 22px 40px; color: var
 </div>
 
 <footer>
-  <div class="wrap">DayForge Guide · updated Dec 9, 2026. Screenshots show example data and refresh automatically with each update.</div>
+  <div class="wrap">DayForge Guide · updated Dec 10, 2026. Screenshots show example data and refresh automatically with each update.</div>
 </footer>
 
 <script>

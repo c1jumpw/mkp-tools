@@ -1,22 +1,13 @@
 {
- "version": "3d987b1966",
- "updated": "Dec 9, 2026",
+ "version": "682741fa98",
+ "updated": "Dec 10, 2026",
  "whatsNew": {
-  "version": "3d987b1966",
+  "version": "682741fa98",
   "date": "2026-12-09",
-  "title": "A calendar-style planner",
+  "title": "Calendar connections switched on",
   "items": [
-   "The planner looks and works like a calendar: your day hour by hour, or a whole week side by side. Switch with Day and Week at the top; each device remembers your choice.",
-   "A side menu on the left with New task, a month to jump to any date, and Planner, Notes, Routines, Export and Calendars.",
-   "Click an empty spot on the calendar to add a task that starts right there.",
-   "Drag tasks between hours and days, onto the \"all day\" row for a date without a time, or onto Unscheduled to take the time away. Undo appears after every move.",
-   "See your Google Calendar events on the planner. Paste a calendar's secret iCal link in \u22ee \u203a Calendar connections; events update every 15 minutes.",
-   "See your DayForge tasks in Google Calendar, from a private link you add there once.",
-   "Add a task, Pinned and Unscheduled now sit together in one panel on the right, which you can hide.",
-   "On a phone: the week across the top, pinned reminders just below, a + button for a new task, and Day, Unscheduled and Notes along the bottom. Press a task's grip to drag it; scrolling never moves it.",
-   "A task opens as a cleaner card, with Date and time, Repeats and Pin as simple switches.",
-   "Calmer colors and type across the app, to match the Notes screen.",
-   "The Forecast strip; the month and the week strip take its place."
+   "Calendar connections now work: paste a Google calendar's secret iCal link in \u22ee \u203a Calendar connections to see its events on the planner, or create your private DayForge link to add in Google Calendar.",
+   "When a calendar link redirects, DayForge checks every step the same way as the link itself."
   ]
  }
 }
