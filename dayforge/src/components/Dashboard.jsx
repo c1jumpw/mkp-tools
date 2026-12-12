@@ -1,7 +1,7 @@
 /**
  * =============================================================================
  * FILE: src/components/Dashboard.jsx
- * VERSION: v16 (previously v1-v15 — see REVISION HISTORY below)
+ * VERSION: v17 (previously v1-v16 — see REVISION HISTORY below)
  * =============================================================================
  * PURPOSE
  *   The main signed-in screen. Since v16 it's a calendar-style planner in
@@ -142,6 +142,11 @@
  *       click-to-add), SidePanel and the phone layout; the Undo toast uses
  *       the Notes snackbar; "Calendar connections" in the ⋮ menu and the
  *       side menu; connected-calendar events shown on the grid.
+ *   v17 (2026-12-11) — open chooser: on a phone, opening DayForge (quick-note
+ *       mode 'ask', the new default) shows OpenChooser over the planner:
+ *       + New note, or the most recent note; "Go to planner" closes it.
+ *       Coming back re-asks only after ASK_AWAY_MS and never while Notes is
+ *       already open. Choices reach NotesPanel as an explicit quickOpen.
  * =============================================================================
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -170,7 +175,8 @@ import EventPopover from './planner/EventPopover'
 import Icon from './notes/icons'
 import { Snackbar } from './notes/Dialogs'
 import { useRole } from '../hooks/useRole'
-import { AWAY_MS, getQuickNoteMode, isCaptureRun, isPhone } from '../lib/quickNote'
+import { ASK_AWAY_MS, AWAY_MS, getQuickNoteMode, isCaptureRun, isPhone, pickNoteToReopen } from '../lib/quickNote'
+import OpenChooser from './OpenChooser'
 import { useOnboarding } from '../hooks/useOnboarding'
 
 const VIEW_KEY = 'dayforge-planner-view' // 'day' | 'week'
@@ -246,17 +252,34 @@ export default function Dashboard() {
   // ---- Connected calendars (Google etc.) ----
   const calendars = useCalendarEvents(shownDates)
 
-  // ---- Quick note on open (v14) ----
+  // ---- Quick note on open (v14; the two-choice sheet since v17) ----
   const [quickOpen, setQuickOpen] = useState(null)
+  const [chooserOpen, setChooserOpen] = useState(false)
   const quickBlockedRef = useRef(false)
   quickBlockedRef.current = !!(editingTask || creatingNew || routinesOpen || accountOpen || exportOpen || calendarsOpen || adminTab || onboarding.tourOpen)
+  const notesOpenRef = useRef(false)
+  notesOpenRef.current = notesOpen
 
-  /** Opens the note editor if this is a phone, the setting allows it and nothing else is open. */
+  /**
+   * On open / coming back, on a phone with nothing else open: show the
+   * two-choice sheet (mode 'ask') or go straight to a note (other modes).
+   */
   function requestQuickNote() {
     const mode = getQuickNoteMode()
     if (mode === 'off' || !isPhone() || isCaptureRun() || quickBlockedRef.current) return
+    if (mode === 'ask') {
+      if (!notesOpenRef.current) setChooserOpen(true) // already in Notes: nothing to choose
+      return
+    }
     setNotesOpen(true)
     setQuickOpen({ nonce: Date.now(), mode })
+  }
+
+  /** A choice on the sheet: 'new' or 'recent', honoured as asked (explicit). */
+  function openFromChooser(mode) {
+    setChooserOpen(false)
+    setNotesOpen(true)
+    setQuickOpen({ nonce: Date.now(), mode, explicit: true })
   }
   const requestQuickNoteRef = useRef(requestQuickNote)
   requestQuickNoteRef.current = requestQuickNote
@@ -274,7 +297,8 @@ export default function Dashboard() {
     let hiddenAt = null
     function onVisibility() {
       if (document.visibilityState === 'hidden') { hiddenAt = Date.now(); return }
-      if (hiddenAt && Date.now() - hiddenAt >= AWAY_MS && quickFiredRef.current) requestQuickNoteRef.current()
+      const away = getQuickNoteMode() === 'ask' ? ASK_AWAY_MS : AWAY_MS
+      if (hiddenAt && Date.now() - hiddenAt >= away && quickFiredRef.current) requestQuickNoteRef.current()
       hiddenAt = null
     }
     document.addEventListener('visibilitychange', onVisibility)
@@ -670,6 +694,14 @@ export default function Dashboard() {
           onSetNoteLabels={data.setNoteLabelsFor}
           quickOpen={quickOpen}
           onClose={() => { setNotesOpen(false); setQuickOpen(null) }}
+        />
+      )}
+      {chooserOpen && !notesOpen && (
+        <OpenChooser
+          recent={pickNoteToReopen(data.notes, 'recent')}
+          onNew={() => openFromChooser('new')}
+          onRecent={() => openFromChooser('recent')}
+          onDismiss={() => setChooserOpen(false)}
         />
       )}
       <Snackbar snack={snack} onDismiss={() => setSnack(null)} />

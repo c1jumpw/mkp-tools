@@ -1,7 +1,7 @@
 /**
  * =============================================================================
  * FILE: src/index.css
- * VERSION: v4 (previously v1-v3 — see REVISION HISTORY below)
+ * VERSION: v5 (previously v1-v4 — see REVISION HISTORY below)
  * =============================================================================
  * PURPOSE
  *   Global design tokens (the "forge" theme: dark graphite + steel + ember)
@@ -38,6 +38,8 @@
  *       blue), .plate is a flat card with a hairline border (no bevel or
  *       stripe), and `.k-ui` is an alias of the `.keep-notes` scope for the
  *       planner. Category colors for calendar blocks: --cat-*.
+ *   v5 (2026-12-11) — no focus ring on containers that only receive focus
+ *       from code (tabindex="-1", e.g. the open-chooser sheet).
  * =============================================================================
  */
 
@@ -247,7 +249,9 @@ body {
 :is(.keep-notes, .k-ui) input[type='text']:focus-visible,
 :is(.keep-notes, .k-ui) input[type='url']:focus-visible,
 :is(.keep-notes, .k-ui) input[type='search']:focus-visible,
-:is(.keep-notes, .k-ui) textarea:focus-visible { outline: none; }
+:is(.keep-notes, .k-ui) textarea:focus-visible,
+/* Containers focused from code (tabindex -1, e.g. a sheet when it opens). */
+:is(.keep-notes, .k-ui) [tabindex='-1']:focus-visible { outline: none; }
 :is(.keep-notes, .k-ui) a { color: inherit; text-decoration: underline; text-decoration-color: var(--k-muted); }
 :is(.keep-notes, .k-ui) input::placeholder,
 :is(.keep-notes, .k-ui) textarea::placeholder { color: var(--k-muted); opacity: 1; }

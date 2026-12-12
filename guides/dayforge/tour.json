@@ -198,17 +198,21 @@
      ]
     },
     {
-     "title": "Straight to a note on your phone",
-     "shot": "quick-note",
-     "text": "On a phone, DayForge opens directly to a note: the one you edited in the last 15 minutes, or a new one. It saves as you type and when you leave the app.",
+     "title": "Notes first on your phone",
+     "shot": "open-chooser",
+     "text": "On a phone, DayForge opens with two big buttons, so jotting something down takes one tap. Go to planner skips them.",
      "points": [
       [
        1,
-       "The title starts with today's date; Enter moves to the note."
+       "Start a new note."
+      ],
+      [
+       2,
+       "Continue the note you edited last."
       ],
       [
        3,
-       "The back arrow closes it. An untouched new note isn't saved."
+       "Go to planner."
       ]
      ]
     },

@@ -1,7 +1,7 @@
 /**
  * =============================================================================
  * FILE: src/components/NotesPanel.jsx
- * VERSION: v19 (previously v1-v18 — see REVISION HISTORY below)
+ * VERSION: v20 (previously v1-v19 — see REVISION HISTORY below)
  * =============================================================================
  * PURPOSE
  *   The Notes screen: a full-screen, Google-Keep-style notebook for raw
@@ -43,7 +43,8 @@
  *   onArchive(id, archived), onTrash(id), onRestore(id), onCopy(note)
  *   onConvert(note)                            make a task from it
  *   onCreateLabel(name), onRenameLabel(id, name), onDeleteLabel(id), onSetNoteLabels(id, ids)
- *   quickOpen {nonce, mode} | null             open straight to the editor
+ *   quickOpen {nonce, mode, explicit?} | null  open straight to the editor
+ *                                              (explicit: chosen on the open sheet)
  *   onClose()                                  back to the planner
  *
  * EDGE CASES
@@ -77,6 +78,9 @@
  *       are replaced by the composer, the side menu and Edit labels
  *       (NoteLabelControls.jsx removed). Pin and color changes no longer
  *       count as editing a note.
+ *   v20 (2026-12-11) — quickOpen.explicit: a choice made on the open sheet
+ *       (OpenChooser) is followed as asked; an unsaved new-note draft no
+ *       longer overrides "Most recent".
  * =============================================================================
  */
 
@@ -618,7 +622,9 @@ export default function NotesPanel({
       if (editingIdRef.current) await flushEdit()
       if (cancelled) return
       const backup = readDraftBackup()
-      if (backup && backup.id === NEW_NOTE_ID) { startNew('modal'); return }
+      // An unsaved new note wins over an automatic reopen, but not over a
+      // choice made on the open sheet (v20); New note restores it anyway.
+      if (!quickOpen.explicit && backup && backup.id === NEW_NOTE_ID) { startNew('modal'); return }
       const pick = pickNoteToReopen(notes, quickOpen.mode)
       if (pick && pick.id === editingIdRef.current) return
       if (pick) startEdit(pick)

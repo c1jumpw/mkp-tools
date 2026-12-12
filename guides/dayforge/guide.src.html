@@ -4,7 +4,7 @@
 <!--
   =============================================================================
   FILE: dayforge guide (source: src/dayforge.src.html -> build_guides.py)
-  VERSION: v5 (2026-12-09; v4 2026-12-09; v3 2026-12-09; v2 2026-11-18; v1 2026-10-30)
+  VERSION: v6 (2026-12-11; v5 2026-12-09; v4 2026-12-09; v3 2026-12-09; v2 2026-11-18; v1 2026-10-30)
   PURPOSE
     Visual user guide for DayForge. Two audiences:
       - Everyday use: planner, notes, routines, Google Calendar, menus.
@@ -46,6 +46,8 @@
          connections; migration 011 and the calendar functions in A1, A3
          and A5. Later the same day: 011 and the functions are live in
          mkp-tools (A3 note).
+    v6 — 2026-12-11: "Opening DayForge on your phone": the two-choice sheet
+         (+ New note or the most recent note) replaces "Straight to a note".
   =============================================================================
 -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -443,7 +445,7 @@ footer { border-top: 1px solid var(--line); padding-block: 22px 40px; color: var
         </figure>
         <div>
           <div class="note"><strong>Tablets</strong>On a tablet the side menu shows as icons and the Unscheduled panel slides in over the calendar when you open it.</div>
-          <div class="note"><strong>Straight to a note</strong>On a phone, DayForge can open on a note instead of the planner (section 07). Choose which in ⋮ › Account settings.</div>
+          <div class="note"><strong>Notes first</strong>On a phone, DayForge opens with two big buttons: <b>+ New note</b> or your most recent note (section 07). <b>Go to planner</b> skips them.</div>
         </div>
       </div>
     </section>
@@ -622,22 +624,28 @@ footer { border-top: 1px solid var(--line); padding-block: 22px 40px; color: var
           <div class="note"><strong>Undo</strong>Archiving, deleting and restoring a note show <b>Undo</b> at the bottom of the screen for a few seconds.</div>
         </div>
       </div>
-      <h3>Straight to a note on your phone</h3>
-      <p>On a phone, DayForge opens directly to a note, so you can jot something down right away. The same happens when you come back after more than a minute away.</p>
+      <h3>Opening DayForge on your phone</h3>
+      <p>On a phone, DayForge opens with two choices, because most of the time you're there to jot something down. They show again when you come back after more than 5 minutes away (not while you're already in Notes).</p>
       <div class="pair">
-        <figure class="shot" data-src="quick-note" data-alt="DayForge opened straight to a new note on a phone">
-          <figcaption><b>Opening DayForge on a phone.</b> A new note, or the note you edited in the last 15 minutes.</figcaption>
+        <figure class="shot" data-src="open-chooser" data-alt="DayForge opening on a phone with two choices">
+          <figcaption><b>Opening DayForge on a phone.</b></figcaption>
+          <ol class="legend">
+            <li><span><b>+ New note</b> starts a fresh note.</span></li>
+            <li><span><b>Most recent</b> reopens the note you edited last, with its color, first line and when you edited it. It's missing if you have no notes yet.</span></li>
+            <li><span><b>Go to planner</b> skips both. Tapping outside does the same.</span></li>
+          </ol>
+        </figure>
+        <figure class="shot" data-src="quick-note" data-alt="A new note on a phone">
+          <figcaption><b>After + New note.</b></figcaption>
           <ol class="legend">
             <li><span><b>Title</b> starts with today's date. Type after it, or press Enter to go to the note.</span></li>
             <li><span><b>Tap here</b> to bring up the keyboard and type.</span></li>
             <li><span><b>Back arrow</b> closes it. A new note you didn't type in isn't saved.</span></li>
           </ol>
         </figure>
-        <div>
-          <div class="note"><strong>Change or turn it off</strong>⋮ › Account settings › When I open DayForge on this phone (section 10).</div>
-          <div class="note"><strong>Nothing gets lost</strong>Text saves as you type and when you leave the app. If you're offline, it's kept on the phone and saved when you're back; the note says "Not saved yet · kept on this device" until then.</div>
-        </div>
       </div>
+      <div class="note"><strong>Change or turn it off</strong>⋮ › Account settings › When I open DayForge on this phone (section 10): ask (these two choices), always a new note, always the most recent note, a recent note or a new one, or off.</div>
+      <div class="note"><strong>Nothing gets lost</strong>Text saves as you type and when you leave the app. If you're offline, it's kept on the phone and saved when you're back; the note says "Not saved yet · kept on this device" until then.</div>
       <h3>Archive and Trash</h3>
       <p><b>Archive</b> keeps a note but takes it off the Notes screen; find it under Archive in the side menu and unarchive it from there. <b>Delete note</b> moves it to <b>Trash</b>, where it stays for 7 days before it's deleted for good.</p>
       <figure class="shot" data-src="notes-trash" data-alt="Trash on a computer">

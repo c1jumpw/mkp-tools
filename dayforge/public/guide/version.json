@@ -1,13 +1,13 @@
 {
- "version": "682741fa98",
- "updated": "Dec 10, 2026",
+ "version": "879925153e",
+ "updated": "Dec 11, 2026",
  "whatsNew": {
-  "version": "682741fa98",
-  "date": "2026-12-09",
-  "title": "Calendar connections switched on",
+  "version": "879925153e",
+  "date": "2026-12-11",
+  "title": "Two choices when you open DayForge on a phone",
   "items": [
-   "Calendar connections now work: paste a Google calendar's secret iCal link in \u22ee \u203a Calendar connections to see its events on the planner, or create your private DayForge link to add in Google Calendar.",
-   "When a calendar link redirects, DayForge checks every step the same way as the link itself."
+   "On a phone, DayForge now opens with two big buttons: + New note, or your most recent note (with its color, first line and when you edited it). Go to planner skips them.",
+   "They show again when you come back after more than 5 minutes away, but never while you're already in Notes. Change or turn this off in \u22ee \u203a Account settings \u203a When I open DayForge on this phone; if you had turned it off before, it stays off."
   ]
  }
 }

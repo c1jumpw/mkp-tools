@@ -1,7 +1,7 @@
 """
 =============================================================================
 FILE: guides/dayforge/shots.py
-VERSION: v5 (2026-12-09)
+VERSION: v6 (2026-12-11)
 =============================================================================
 PURPOSE
   Captures every DayForge figure used by the guide and the getting-started
@@ -49,6 +49,9 @@ REVISION HISTORY
                   dayforge-ical function) and a DayForge calendar link
                   (calendar_feeds). The grid is scrolled to a fixed hour so
                   pictures don't depend on the time the job runs.
+  v6  2026-12-11  open-chooser (phone opens on two choices: + New note or
+                  the most recent note); quick-note is now the editor after
+                  tapping + New note. Setting key dayforge-open-with.
 =============================================================================
 """
 import datetime as dt
@@ -407,7 +410,7 @@ def run(out):
 
         # ---- Phone: a touch screen that opens on the day view ----
         ctx, pg = open_planner(b, 390, 844, 2, hour=6.5, touch=True,
-                               extra_init="localStorage.setItem('dayforge-quick-note', 'off');")
+                               extra_init="localStorage.setItem('dayforge-open-with', 'off');")
         grid_to(pg, 6.5)
         capture(pg, out, 'phone-planner', 'viewport', [
             (1, pg.get_by_role('button', name='Main menu'), 'right'),
@@ -465,9 +468,17 @@ def run(out):
         ])
         ctx.close()
 
-        # ---- Quick note on open (phone: a touch screen, opens to a new note) ----
-        ctx, pg = open_page(b, 390, 844, 2, role='user', seen_release=_releases[0]['id'], touch=True,
-                            extra_init="localStorage.setItem('dayforge-quick-note', 'new');")
+        # ---- Opening on a phone: two choices, then + New note ----
+        ctx, pg = open_page(b, 390, 844, 2, role='user', seen_release=_releases[0]['id'], touch=True)
+        ch = pg.locator('[data-open-chooser]')
+        ch.get_by_role('button', name='New note').wait_for()
+        pg.wait_for_timeout(300)
+        capture(pg, out, 'open-chooser', 'viewport', [
+            (1, ch.get_by_role('button', name='New note'), 'top'),
+            (2, ch.get_by_role('button', name=re.compile('^Most recent note')), 'top'),
+            (3, ch.get_by_role('button', name='Go to planner'), 'left'),
+        ])
+        ch.get_by_role('button', name='New note').click()
         dlg = pg.get_by_role('dialog', name='New note')
         dlg.wait_for()
         pg.wait_for_timeout(300)

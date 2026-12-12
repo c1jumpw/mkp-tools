@@ -20,6 +20,10 @@ Put a new release at the top, below this section:
 - Keep the date and title of a published release unchanged: they identify it, and changing them shows it again as new.
 - The build checks this file and fails on a typo in a tag or kind.
 
+## 2026-12-11 · Two choices when you open DayForge on a phone
+- New: On a phone, DayForge now opens with two big buttons: + New note, or your most recent note (with its color, first line and when you edited it). Go to planner skips them.
+- Changed: They show again when you come back after more than 5 minutes away, but never while you're already in Notes. Change or turn this off in ⋮ › Account settings › When I open DayForge on this phone; if you had turned it off before, it stays off.
+
 ## 2026-12-09 · Calendar connections switched on
 - New: Calendar connections now work: paste a Google calendar's secret iCal link in ⋮ › Calendar connections to see its events on the planner, or create your private DayForge link to add in Google Calendar.
 - Security: When a calendar link redirects, DayForge checks every step the same way as the link itself.
