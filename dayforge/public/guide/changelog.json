@@ -1,7 +1,25 @@
 {
  "app": "DayForge",
- "generated": "2026-12-10",
+ "generated": "2026-12-12",
  "releases": [
+  {
+   "id": "879925153e",
+   "date": "2026-12-11",
+   "title": "Two choices when you open DayForge on a phone",
+   "audience": "everyone",
+   "items": [
+    {
+     "text": "On a phone, DayForge now opens with two big buttons: + New note, or your most recent note (with its color, first line and when you edited it). Go to planner skips them.",
+     "audience": "everyone",
+     "kind": "new"
+    },
+    {
+     "text": "They show again when you come back after more than 5 minutes away, but never while you're already in Notes. Change or turn this off in ⋮ › Account settings › When I open DayForge on this phone; if you had turned it off before, it stays off.",
+     "audience": "everyone",
+     "kind": "changed"
+    }
+   ]
+  },
   {
    "id": "682741fa98",
    "date": "2026-12-09",
@@ -797,6 +815,11 @@
   }
  ],
  "commits": [
+  {
+   "date": "2026-12-11",
+   "sha": "0785dc7",
+   "subject": "DayForge: two choices when the phone app opens"
+  },
   {
    "date": "2026-12-09",
    "sha": "62a6fd8",
