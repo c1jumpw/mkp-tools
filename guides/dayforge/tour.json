@@ -8,7 +8,7 @@
  "paths": {
   "user": {
    "label": "Everyday use",
-   "blurb": "Planning your day and week, notes, routines and Google Calendar.",
+   "blurb": "Planning your day and week, notes, sorting them with Gemini, routines and Google Calendar.",
    "slides": [
     {
      "title": "Your day, like a calendar",
@@ -21,7 +21,7 @@
       ],
       [
        4,
-       "Notes, Routines, Export and Calendars."
+       "Notes, Routines, Playbook, Export and Calendars."
       ],
       [
        9,
@@ -211,6 +211,10 @@
        "Continue the note you edited last."
       ],
       [
+       4,
+       "Sort them when 3 or more are waiting."
+      ],
+      [
        3,
        "Go to planner."
       ]
@@ -251,6 +255,48 @@
       [
        2,
        "Empty Trash deletes them all now."
+      ]
+     ]
+    },
+    {
+     "title": "Sort your notes",
+     "shot": "sort-review",
+     "text": "Once a day, press Sort on the Notes screen. Gemini splits each note into items and suggests where each goes; nothing changes until you accept.",
+     "points": [
+      [
+       1,
+       "Accept everything it's sure about at once."
+      ],
+      [
+       4,
+       "Change where something goes."
+      ],
+      [
+       6,
+       "How sure it is, and why."
+      ],
+      [
+       7,
+       "Accept or Skip, each with Undo."
+      ]
+     ]
+    },
+    {
+     "title": "The Playbook",
+     "shot": "playbook",
+     "text": "The Playbook (side menu) is MKC's guide to where things go and how to write them up. Sort notes follows it, so a change here changes how notes are sorted.",
+     "points": [
+      [
+       1,
+       "Places, activity types and house rules."
+      ],
+      [
+       2,
+       "Search it."
+      ],
+      [
+       5,
+       "Admins edit it; every change is kept in History."
       ]
      ]
     },
@@ -453,7 +499,7 @@
        "“Success. No rows returned”"
       ]
      ],
-     "text": "Some features need a one-time database change, shipped as numbered files in dayforge/supabase/migrations. Run each one once, in order. Note labels need 008_note_labels.sql; admin roles need 009_admin_roles.sql; note titles, Archive and Trash need 010_keep_notes.sql; calendar connections need 011_calendar_connections.sql plus the two calendar functions (dayforge-ical, dayforge-feed) under Edge Functions."
+     "text": "Some features need a one-time database change, shipped as numbered files in dayforge/supabase/migrations. Run each one once, in order. Note labels need 008_note_labels.sql; admin roles need 009_admin_roles.sql; note titles, Archive and Trash need 010_keep_notes.sql; calendar connections need 011_calendar_connections.sql plus the two calendar functions (dayforge-ical, dayforge-feed) under Edge Functions; the Playbook and Sort notes need 012_playbook_and_sorting.sql, the dayforge-sort function and a GEMINI_API_KEY secret."
     },
     {
      "title": "This guide keeps itself current",

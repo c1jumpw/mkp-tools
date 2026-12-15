@@ -1,7 +1,7 @@
 """
 =============================================================================
 FILE: guides/dayforge/shots.py
-VERSION: v6 (2026-12-11)
+VERSION: v7 (2026-12-14)
 =============================================================================
 PURPOSE
   Captures every DayForge figure used by the guide and the getting-started
@@ -52,6 +52,9 @@ REVISION HISTORY
   v6  2026-12-11  open-chooser (phone opens on two choices: + New note or
                   the most recent note); quick-note is now the editor after
                   tapping + New note. Setting key dayforge-open-with.
+  v7  2026-12-14  Playbook and Sort notes: example playbook rows, an answer
+                  for the dayforge-sort function, captures playbook and
+                  sort-review; open-chooser gains its Sort row (pin 4).
 =============================================================================
 """
 import datetime as dt
@@ -177,9 +180,53 @@ ICS = '\r\n'.join([
     'SUMMARY:1:1 with Priya', 'END:VEVENT',
     'END:VCALENDAR'])
 
+def pbrow(kind, key, title, summary='', system='dayforge', target='', places=(), size='', title_pattern='', sort=100, details='', examples=''):
+    """One example Playbook row (migration 012)."""
+    return dict(id='pb-' + key, kind=kind, key=key, title=title, summary=summary, details=details, title_pattern=title_pattern,
+                size=size, system=system, target=target, places=list(places), examples=examples, sort=sort, active=True,
+                updated_at=NOW, updated_by=None)
+
+
+# A slice of the real seed (dayforge/supabase/migrations/012), enough for the pictures.
+PLAYBOOK = [
+    pbrow('place', 'dayforge-dated', 'DayForge › Planner (a day or time)', 'Things only you do, tied to a day or a time: appointments, errands, calls you make yourself.', target='dated', sort=10, details='Give it the date, and a start time and length when there is one.'),
+    pbrow('place', 'dayforge-unscheduled', 'DayForge › Unscheduled', 'Your own personal to-dos with no day yet, usually quick (A) ones you will do yourself.', target='task', sort=20),
+    pbrow('place', 'dayforge-pinned', 'DayForge › Pinned reminders', 'Things to keep in mind that have no time slot: deadlines coming up, birthdays, renewals.', target='pinned', sort=30),
+    pbrow('place', 'dayforge-ideas', 'DayForge › Notes · Idea', 'Personal ideas worth keeping that are not actions yet.', target='note:Idea', sort=40),
+    pbrow('place', 'dayforge-reference', 'DayForge › Notes · Reference', 'Information to keep that is not an action: lists, addresses, details for later.', target='note:Reference', sort=50),
+    pbrow('place', 'core-super-admin-tasks', 'MKC Core › Super Admin › Projects & Tasks', 'Upper-management work that affects one or several entities: growth, finances, accounts.', system='core', target='super-admin › Projects & Tasks', sort=100),
+    pbrow('place', 'core-requests', 'MKC Core › Super Admin › Digital Team · Requests', 'Work to hand to the digital team or a bot (delegate: matrix III).', system='core', target='super-admin › Digital Team · Requests', sort=130),
+    pbrow('place', 'core-mco-lightbulb', 'MKC Core › Mambay Co › Lightbulb', "Ideas for MCO and MK's ventures.", system='core', target='mambay-co › Lightbulb', sort=210),
+    pbrow('activity', 'follow-up', 'FU · Get update · Send update', 'Following up with a contact, lead, prospect or client.', size='A', title_pattern='FU — person re: topic', places=('dayforge-unscheduled', 'core-requests'), examples='FU — Jane Doe re: proposal', sort=150),
+    pbrow('activity', 'order-buy', 'Order · Buy', 'Placing an order or buying something.', size='A', title_pattern='Order — what', places=('dayforge-unscheduled', 'core-super-admin-tasks'), sort=160),
+    pbrow('activity', 'create', 'Create · Create draft', 'Creating a project, document or piece of content from an idea or notes.', size='varies', title_pattern='Create — what', sort=70),
+    pbrow('rule', 'rule-dayforge-or-core', 'DayForge or MKC Core?', 'Only you, personal (MKP), or tied to a day or time: DayForge. It involves a client, the team, money, an entity, or needs tracking or delegating: MKC Core.', sort=10),
+    pbrow('rule', 'rule-naming', 'Naming', 'Start with the activity verb: "Verb — what (who)". Keep names, numbers and acronyms exactly as written.', sort=30),
+    pbrow('rule', 'rule-detail', 'How much detail (by size)', 'A: a clear title is enough. B and C: Objective, Current situation, Requirements, Steps, Definition of done, Delays, Benefits.', sort=40),
+]
+
+# What the dayforge-sort function answers for the example notes.
+SORT_ANSWER = {
+    'notes': [dict(id='n2', title='', after='archive'), dict(id='n3', title='', after='archive'),
+              dict(id='n5', title='', after='keep'), dict(id='n7', title='Book club picks', after='keep')],
+    'items': [
+        dict(note_id='n2', quote='Draft budget', kind='task', activity_key='create', place_key='core-super-admin-tasks', title='Create draft — Q4 budget',
+             details='Objective: a first Q4 budget for review.', date='', start_time='', duration_minutes=0, quadrant='I', size='B', category='work', confidence=0.72,
+             reason='Finances across the business belong in Super Admin.'),
+        dict(note_id='n2', quote='Book offsite https://example.com/venues', kind='task', activity_key='order-buy', place_key='dayforge-dated', title='Book — offsite venue',
+             details='', date=d(2), start_time='10:00', duration_minutes=30, quadrant='', size='A', category='work', confidence=0.88, reason='It has a day, and you do it yourself.'),
+        dict(note_id='n3', quote='milk, eggs, coffee', kind='task', activity_key='order-buy', place_key='dayforge-unscheduled', title='Order — groceries (milk, eggs, coffee)',
+             details='', date='', start_time='', duration_minutes=0, quadrant='', size='A', category='personal', confidence=0.93, reason='A personal errand with no day yet.'),
+        dict(note_id='n5', quote='Door code 4417', kind='reference', activity_key='', place_key='dayforge-reference', title='Workshop door and wifi',
+             details='', date='', start_time='', duration_minutes=0, quadrant='', size='A', category='personal', confidence=0.9, reason='Information to keep, not an action.'),
+    ],
+    'remaining': 0, 'model': 'gemini',
+}
+
 TABLES = {'tasks': TASKS, 'task_completions': [], 'routines': ROUTINES, 'routine_items': ROUTINE_ITEMS,
           'notes': NOTES, 'note_labels': LABELS, 'task_attachments': [], 'note_attachments': [],
-          'voice_notes': [], 'task_voice_notes': [], 'calendar_connections': CALENDARS, 'calendar_feeds': FEEDS}
+          'voice_notes': [], 'task_voice_notes': [], 'calendar_connections': CALENDARS, 'calendar_feeds': FEEDS,
+          'playbook': PLAYBOOK, 'playbook_history': [], 'sort_feedback': [], 'core_queue': []}
 SESSION = {
     'access_token': 'example-token', 'token_type': 'bearer', 'expires_in': 3600,
     'expires_at': 4102444800, 'refresh_token': 'example-refresh',
@@ -202,6 +249,8 @@ def handle(route, role='admin'):
         return route.fulfill(status=204, body='')
     if '/functions/v1/dayforge-ical' in url:
         return route.fulfill(status=200, content_type='text/calendar', body=ICS)
+    if '/functions/v1/dayforge-sort' in url:
+        return route.fulfill(status=200, content_type='application/json', body=json.dumps(SORT_ANSWER))
     if '/auth/v1/user' in url:
         return route.fulfill(status=200, content_type='application/json', body=json.dumps(SESSION['user']))
     if '/rest/v1/' in url:
@@ -477,6 +526,7 @@ def run(out):
             (1, ch.get_by_role('button', name='New note'), 'top'),
             (2, ch.get_by_role('button', name=re.compile('^Most recent note')), 'top'),
             (3, ch.get_by_role('button', name='Go to planner'), 'left'),
+            (4, ch.get_by_role('button', name=re.compile('^Sort \\d+ notes')), 'left'),
         ])
         ch.get_by_role('button', name='New note').click()
         dlg = pg.get_by_role('dialog', name='New note')
@@ -575,6 +625,46 @@ def run(out):
             (2, ex.get_by_text('Category', exact=True), 'left'),
             (3, ex.get_by_text('Type', exact=True), 'left'),
             (4, ex.get_by_role('button', name='Download .ics'), 'left'),
+        ])
+        ctx.close()
+
+        # ---- Playbook (an admin sees Add, Edit, History, Remove) ----
+        ctx, pg = open_planner(b, 1280, 1000)
+        pg.get_by_role('navigation', name='Planner menu').get_by_role('button', name='Playbook').click()
+        pbk = pg.get_by_role('dialog', name='Playbook')
+        pbk.locator('[data-entry]').first.wait_for()
+        pg.wait_for_timeout(400)
+        first = pbk.locator('[data-entry="dayforge-dated"]')
+        capture(pg, out, 'playbook', pbk, pad=10, pins=[
+            (1, pbk.get_by_role('tablist', name='Playbook sections'), 'left'),
+            (2, pbk.get_by_label('Search the Playbook'), 'left'),
+            (3, first.locator('h4'), 'left'),
+            (4, first.get_by_text('Task on a day'), 'right'),
+            (5, first.get_by_role('button', name=re.compile('^Edit ')), 'top'),
+            (6, first.get_by_role('button', name=re.compile('^History of ')), 'top'),
+            (7, pbk.get_by_role('button', name='Add'), 'left'),
+        ])
+        ctx.close()
+
+        # ---- Sort notes: Gemini's suggestions for review ----
+        ctx, pg = open_planner(b, 1280, 1000)
+        pg.get_by_role('navigation', name='Planner menu').get_by_role('button', name=re.compile('^Notes')).click()
+        pg.locator('[data-sort-button]').click()
+        srt = pg.get_by_role('dialog', name='Sort notes')
+        srt.locator('[data-sort-item]').first.wait_for()
+        pg.wait_for_timeout(500)
+        it1 = srt.locator('[data-sort-item]').nth(0)
+        it2 = srt.locator('[data-sort-item]').nth(1)
+        capture(pg, out, 'sort-review', srt, pad=10, pins=[
+            (1, srt.get_by_role('button', name=re.compile(r'^Accept \d+ sure$')), 'left'),
+            (2, it1.get_by_label('Kind'), 'left'),
+            (3, it1.get_by_label('Title'), 'top'),
+            (4, it1.get_by_label('Place'), 'left'),
+            (5, it1.get_by_text(re.compile('^MKC Core: waits')), 'left'),
+            (6, it1.get_by_text(re.compile('^Likely')), 'left'),
+            (7, it1.get_by_role('button', name='Accept'), 'left'),
+            (8, it2.get_by_label('Date'), 'top'),
+            (9, srt.get_by_role('button', name='Playbook'), 'left'),
         ])
         ctx.close()
 

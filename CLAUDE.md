@@ -40,4 +40,5 @@ Update `guides/<app>/shots.py` (steps + numbered markers), `guides/<app>/guide.s
 
 - Never use or expose the Supabase `service_role` key.
 - Never write Worker secrets (`CLICKUP_CLIENT_SECRET`, `APP_PASSCODE`, `ADMIN_PASSCODE`, `GEMINI_API_KEY`) anywhere in the repo or in chat; they're set with `npx wrangler secret put`.
+- DayForge's Sort notes uses its own `GEMINI_API_KEY` as a Supabase Edge Function secret (Supabase › Edge Functions › Secrets), set by the owner in the dashboard; never in the repo or in chat.
 - Admin checks are enforced server-side (Supabase functions in migration 009; Worker `ADMIN_ROUTES`). Hiding a button is never the only lock.

@@ -1,7 +1,7 @@
 /**
  * =============================================================================
  * FILE: src/components/notes/icons.jsx
- * VERSION: v2 (2026-12-09)
+ * VERSION: v3 (2026-12-14)
  * =============================================================================
  * PURPOSE
  *   The small line icons used on the Notes screen (menu, search, pin,
@@ -21,6 +21,7 @@
  *   v1  2026-12-09  Notes screen icons.
  *   v2  2026-12-09  Planner icons too (calendar, chevrons, repeat, download,
  *                   sun/moon, inbox, clock, notes, grip, link, gear).
+ *   v3  2026-12-14  book (Playbook), sparkle (Sort notes), history, undo.
  * =============================================================================
  */
 
@@ -242,6 +243,27 @@ const PATHS = {
       <path d="M4 4l16 16" />
     </>
   ),
+  book: (
+    <>
+      <path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z" />
+      <path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3" />
+      <path d="M9 7.5h6" />
+    </>
+  ),
+  sparkle: (
+    <>
+      <path d="M12 3.5l1.9 5.1 5.1 1.9-5.1 1.9-1.9 5.1-1.9-5.1-5.1-1.9 5.1-1.9z" />
+      <path d="M18.5 15.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z" />
+    </>
+  ),
+  history: (
+    <>
+      <path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5" />
+      <path d="M4 4v4.5h4.5" />
+      <path d="M12 8v4.5l3 2" />
+    </>
+  ),
+  undo: <path d="M9 7L4.5 11.5 9 16M5 11.5h9a5 5 0 0 1 0 10h-2" />,
 }
 
 /**

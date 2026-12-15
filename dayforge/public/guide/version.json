@@ -1,13 +1,17 @@
 {
- "version": "879925153e",
- "updated": "Dec 12, 2026",
+ "version": "cbbdd105c1",
+ "updated": "Dec 14, 2026",
  "whatsNew": {
-  "version": "879925153e",
-  "date": "2026-12-11",
-  "title": "Two choices when you open DayForge on a phone",
+  "version": "cbbdd105c1",
+  "date": "2026-12-14",
+  "title": "Sort notes with Gemini, and the Playbook",
   "items": [
-   "On a phone, DayForge now opens with two big buttons: + New note, or your most recent note (with its color, first line and when you edited it). Go to planner skips them.",
-   "They show again when you come back after more than 5 minutes away, but never while you're already in Notes. Change or turn this off in \u22ee \u203a Account settings \u203a When I open DayForge on this phone; if you had turned it off before, it stays off."
+   "Sort notes. Press Sort on the Notes screen and Gemini splits each new note into its separate items (tasks, reminders, events, follow-ups, ideas, reference) and suggests where each one goes. Nothing changes until you accept.",
+   "Review each suggestion: change what it is, its title, where it goes, or its day and time; Accept or Skip, both with Undo; or accept everything it's sure about at once.",
+   "A sorted note is archived with the label Sorted and a closing line saying where each piece went, or kept when it's worth keeping as it is. Pinned notes are never sorted.",
+   "The Playbook (side menu): MKC's guide to where things go and how to write them up, with places in DayForge and MKC Core, activity types and house rules, filled in from the Notion protocols. Sort notes follows it.",
+   "Items meant for MKC Core wait in DayForge until DayForge is connected to MKC Core.",
+   "On a phone, the opening screen offers \"Sort N notes\" once 3 or more notes are waiting."
   ]
  }
 }

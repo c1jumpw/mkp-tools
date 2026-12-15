@@ -4,7 +4,7 @@
 <!--
   =============================================================================
   FILE: dayforge guide (source: src/dayforge.src.html -> build_guides.py)
-  VERSION: v6 (2026-12-11; v5 2026-12-09; v4 2026-12-09; v3 2026-12-09; v2 2026-11-18; v1 2026-10-30)
+  VERSION: v7 (2026-12-14; v6 2026-12-11; v5 2026-12-09; v4 2026-12-09; v3 2026-12-09; v2 2026-11-18; v1 2026-10-30)
   PURPOSE
     Visual user guide for DayForge. Two audiences:
       - Everyday use: planner, notes, routines, Google Calendar, menus.
@@ -48,6 +48,10 @@
          mkp-tools (A3 note).
     v6 — 2026-12-11: "Opening DayForge on your phone": the two-choice sheet
          (+ New note or the most recent note) replaces "Straight to a note".
+    v7 — 2026-12-14: new chapter 08 "Sort notes & the Playbook" (later
+         chapters renumbered 09–12); the phone's opening sheet gains Sort;
+         side menu gains Playbook; migration 012, the dayforge-sort
+         function and its GEMINI_API_KEY secret in A1, A3 and A5.
   =============================================================================
 -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -169,6 +173,8 @@ section.chapter:first-child { border-top: 0; }
 .chapter-head h2 { font: 700 clamp(30px, 4.4vw, 40px)/1 var(--font-display); text-transform: uppercase; letter-spacing: .02em; margin: 0; }
 .chapter > p, .chapter > ul, .chapter > ol, .chapter .prose { max-width: 68ch; }
 h3 { font: 600 21px/1.2 var(--font-display); text-transform: uppercase; letter-spacing: .04em; margin: 28px 0 8px; }
+.plain { max-width: 68ch; padding-left: 20px; margin: 8px 0 14px; }
+.plain > li { margin: 4px 0; }
 .steps { counter-reset: s; list-style: none; padding: 0; margin: 12px 0; max-width: 68ch; }
 .steps > li { counter-increment: s; position: relative; padding: 2px 0 10px 40px; }
 .steps > li::before {
@@ -353,10 +359,11 @@ footer { border-top: 1px solid var(--line); padding-block: 22px 40px; color: var
       <li><a href="#pinned"><span>05</span>Pinned reminders</a></li>
       <li><a href="#routines"><span>06</span>Repeats &amp; routines</a></li>
       <li><a href="#notes"><span>07</span>Notes</a></li>
-      <li><a href="#voice"><span>08</span>Voice notes &amp; files</a></li>
-      <li><a href="#calendars"><span>09</span>Google Calendar</a></li>
-      <li><a href="#menu"><span>10</span>Menu &amp; account</a></li>
-      <li><a href="#whats-new"><span>11</span>What's new</a></li>
+      <li><a href="#sorting"><span>08</span>Sort notes &amp; the Playbook</a></li>
+      <li><a href="#voice"><span>09</span>Voice notes &amp; files</a></li>
+      <li><a href="#calendars"><span>10</span>Google Calendar</a></li>
+      <li><a href="#menu"><span>11</span>Menu &amp; account</a></li>
+      <li><a href="#whats-new"><span>12</span>What's new</a></li>
     </ol>
     <p>Admin</p>
     <ol data-for="admin">
@@ -399,17 +406,17 @@ footer { border-top: 1px solid var(--line); padding-block: 22px 40px; color: var
       <div class="chapter-head"><span class="num">02</span><h2>The planner</h2><span class="tag tag--user">Everyday</span></div>
       <p>The planner works like a calendar. Your day (or week) runs down the middle, hour by hour; tasks that don't have a time yet wait on the right; the side menu on the left takes you everywhere else.</p>
       <figure class="shot" data-src="planner" data-alt="The DayForge planner on a computer, Day view">
-        <figcaption><b>The planner on a computer,</b> today in Day view. Next to the Unscheduled button: the sun or moon switches light and dark, and ⋮ is the menu (section 10).</figcaption>
+        <figcaption><b>The planner on a computer,</b> today in Day view. Next to the Unscheduled button: the sun or moon switches light and dark, and ⋮ is the menu (section 11).</figcaption>
         <ol class="legend">
           <li><span><b>Main menu</b> shows the side menu in full, or as icons only to give the calendar more room.</span></li>
           <li><span><b>New task</b> opens a blank task at 9 AM on the day you're looking at.</span></li>
           <li><span><b>The month.</b> Click a day to jump to it; <kbd>‹</kbd> <kbd>›</kbd> change the month.</span></li>
-          <li><span><b>Side menu:</b> Planner, Notes (the number counts notes not yet turned into tasks), Routines, Export and Calendars.</span></li>
+          <li><span><b>Side menu:</b> Planner, Notes (the number counts notes not yet turned into tasks), Routines, Playbook (section 08), Export and Calendars.</span></li>
           <li><span><b>Today</b> brings you back to today.</span></li>
           <li><span><kbd>‹</kbd> <kbd>›</kbd> step a day back or forward (a week, in Week view).</span></li>
           <li><span><b>Day or Week.</b> Each device remembers your choice.</span></li>
           <li><span><b>Unscheduled</b> shows or hides the panel on the right. The number counts tasks waiting for a time.</span></li>
-          <li><span><b>Google Calendar events</b> in their calendar's color, with a small calendar icon. Click one for its details (section 09).</span></li>
+          <li><span><b>Google Calendar events</b> in their calendar's color, with a small calendar icon. Click one for its details (section 10).</span></li>
           <li><span><b>Add a task:</b> type and press Enter (section 03).</span></li>
           <li><span><b>Pinned and Unscheduled:</b> reminders that stay in view, and tasks without a time.</span></li>
         </ol>
@@ -433,7 +440,7 @@ footer { border-top: 1px solid var(--line); padding-block: 22px 40px; color: var
         <figure class="shot" data-src="phone-planner" data-alt="The planner on a phone">
           <figcaption><b>The planner on a phone</b> shows one day, with the week across the top.</figcaption>
           <ol class="legend">
-            <li><span><b>Menu:</b> the month, New task, Routines, Export and Calendars.</span></li>
+            <li><span><b>Menu:</b> the month, New task, Routines, Playbook, Export and Calendars.</span></li>
             <li><span><b>The month name:</b> tap it to pick any date.</span></li>
             <li><span><b>Today</b> brings you back to today.</span></li>
             <li><span><b>The week.</b> Tap a day to see it; <kbd>‹</kbd> <kbd>›</kbd> move a week. A dot marks days with tasks.</span></li>
@@ -522,7 +529,7 @@ footer { border-top: 1px solid var(--line); padding-block: 22px 40px; color: var
           <li><span><b>Repeats:</b> Doesn't repeat, Daily, or Weekly on the days you pick.</span></li>
           <li><span><b>Pin as a reminder:</b> always in view, with no time slot (section 05).</span></li>
           <li><span><b>Notes:</b> a list, links or anything else.</span></li>
-          <li><span><b>Record voice note</b> (section 08). Add a new task first.</span></li>
+          <li><span><b>Record voice note</b> (section 09). Add a new task first.</span></li>
           <li><span><b>Add file:</b> photos, PDFs or any other file, with a label.</span></li>
           <li><span><b>Move to Unscheduled</b> takes away its time (and any repeat) and closes the card.</span></li>
         </ol>
@@ -633,6 +640,7 @@ footer { border-top: 1px solid var(--line); padding-block: 22px 40px; color: var
             <li><span><b>+ New note</b> starts a fresh note.</span></li>
             <li><span><b>Most recent</b> reopens the note you edited last, with its color, first line and when you edited it. It's missing if you have no notes yet.</span></li>
             <li><span><b>Go to planner</b> skips both. Tapping outside does the same.</span></li>
+            <li><span><b>Sort N notes</b> shows once 3 or more notes are waiting to be sorted (section 08).</span></li>
           </ol>
         </figure>
         <figure class="shot" data-src="quick-note" data-alt="A new note on a phone">
@@ -644,7 +652,7 @@ footer { border-top: 1px solid var(--line); padding-block: 22px 40px; color: var
           </ol>
         </figure>
       </div>
-      <div class="note"><strong>Change or turn it off</strong>⋮ › Account settings › When I open DayForge on this phone (section 10): ask (these two choices), always a new note, always the most recent note, a recent note or a new one, or off.</div>
+      <div class="note"><strong>Change or turn it off</strong>⋮ › Account settings › When I open DayForge on this phone (section 11): ask (these two choices), always a new note, always the most recent note, a recent note or a new one, or off.</div>
       <div class="note"><strong>Nothing gets lost</strong>Text saves as you type and when you leave the app. If you're offline, it's kept on the phone and saved when you're back; the note says "Not saved yet · kept on this device" until then.</div>
       <h3>Archive and Trash</h3>
       <p><b>Archive</b> keeps a note but takes it off the Notes screen; find it under Archive in the side menu and unarchive it from there. <b>Delete note</b> moves it to <b>Trash</b>, where it stays for 7 days before it's deleted for good.</p>
@@ -684,8 +692,75 @@ footer { border-top: 1px solid var(--line); padding-block: 22px 40px; color: var
       <div class="note"><strong>Also in notes</strong>Web links open in a new tab. An open note shows when it was last edited. Notes turned into tasks are hidden from Notes; <b>Show … turned into tasks</b> brings them back, with a <b>Task</b> chip. Older notes show their first line as the title until you edit them.</div>
     </section>
 
+    <section class="chapter" id="sorting" data-for="user">
+      <div class="chapter-head"><span class="num">08</span><h2>Sort notes &amp; the Playbook</h2><span class="tag tag--user">Everyday</span></div>
+      <p>Notes pile up. Once a day, press <b>Sort</b> on the Notes screen. Gemini reads the notes you haven't sorted yet, splits each one into its separate items, and suggests where each item goes, following the <b>Playbook</b>, MKC's rules for where things go. Nothing changes until you accept.</p>
+      <div class="flow" role="img" aria-label="Notes, then Sort with Gemini, then you review, then each item in its place">
+        <div class="node"><b>Notes</b><small>New or edited since the last sort</small></div>
+        <span class="arrow" aria-hidden="true">→</span>
+        <div class="node alt"><b>Sort</b><small>Gemini suggests, following the Playbook</small></div>
+        <span class="arrow" aria-hidden="true">→</span>
+        <div class="node"><b>You review</b><small>Accept, change or skip each item</small></div>
+        <span class="arrow" aria-hidden="true">→</span>
+        <div class="node done"><b>In its place</b><small>The note is archived, or kept</small></div>
+      </div>
+      <figure class="shot" data-src="sort-review" data-alt="Sort notes: Gemini's suggestions for review">
+        <figcaption><b>Sort notes.</b> Suggestions are grouped by the note they came from.</figcaption>
+        <ol class="legend">
+          <li><span><b>Accept the sure ones</b> files every suggestion Gemini is sure about, in one go.</span></li>
+          <li><span><b>Kind:</b> task, reminder, event, follow-up, idea, reference, or drop. Change it if it's wrong.</span></li>
+          <li><span><b>Title,</b> written the Playbook's way ("Verb — what"). Edit it freely.</span></li>
+          <li><span><b>Place:</b> where it goes, in DayForge or in MKC Core.</span></li>
+          <li><span><b>MKC Core items wait in DayForge</b> until DayForge is connected to MKC Core; nothing is lost.</span></li>
+          <li><span><b>How sure, and why:</b> Sure, Likely or Unsure, with one line of reasoning.</span></li>
+          <li><span><b>Accept</b> files it; <b>Skip</b> leaves it out. Both have <b>Undo</b>.</span></li>
+          <li><span><b>Day and time</b> appear when the place is the planner.</span></li>
+          <li><span><b>Playbook</b> opens the rules Gemini followed.</span></li>
+        </ol>
+      </figure>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Place</th><th>What Accept does</th></tr></thead>
+          <tbody>
+            <tr><td>DayForge › Planner</td><td class="wrap-ok">A task on its day (and time, if one was written)</td></tr>
+            <tr><td>DayForge › Unscheduled</td><td class="wrap-ok">A task in Unscheduled</td></tr>
+            <tr><td>DayForge › Pinned reminders</td><td class="wrap-ok">A pinned reminder</td></tr>
+            <tr><td>DayForge › Notes · Idea / Reference</td><td class="wrap-ok">The note gets that label (or, from a note with several items, a new labeled note)</td></tr>
+            <tr><td>MKC Core › a space and project</td><td class="wrap-ok">Waits in DayForge's MKC Core list until the connection is set up</td></tr>
+            <tr><td>Drop</td><td class="wrap-ok">Nothing is made; it's left out of the note's summary</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <h3>Your notes afterwards</h3>
+      <ul class="plain">
+        <li>When every item in a note is decided, the note is <b>archived</b> with the label <b>Sorted</b> and a closing line saying where each piece went.</li>
+        <li>A note worth keeping as it is (reference, or one idea) is <b>kept</b> and marked sorted instead.</li>
+        <li>Pinned notes are never sorted. Pin anything you want left exactly as it is.</li>
+        <li>Editing a sorted note sends it back to be sorted next time.</li>
+        <li>Your changes teach it: when you change a kind or place, Gemini sees that the next time.</li>
+      </ul>
+      <div class="note"><strong>On your phone</strong>Once 3 or more notes are waiting, the opening screen offers <b>Sort N notes</b> next to + New note and your most recent note (section 07).</div>
+      <div class="note note--warn"><strong>Privacy</strong>The text of the notes being sorted goes to Google's Gemini, the same way Dispatch It captures do. Nothing else is sent.</div>
+
+      <h3>The Playbook</h3>
+      <p>The Playbook (side menu) is MKC's reference for where things go and how to write them up. It started from the Notion protocols (MKC ClickUp Workspace Protocols &amp; Standards, Understanding Activity Types, Entity Objectives by Space) and MKC Core's spaces. Sort notes reads it every time, so a change here changes the next sort.</p>
+      <figure class="shot" data-src="playbook" data-alt="The Playbook">
+        <figcaption><b>The Playbook,</b> as an admin sees it.</figcaption>
+        <ol class="legend">
+          <li><span><b>Three sections:</b> Where things go (places in DayForge and MKC Core), Activity types (what each verb means, its size, its usual places, how to title it) and House rules.</span></li>
+          <li><span><b>Search</b> across all three.</span></li>
+          <li><span><b>A place,</b> with what goes there and how to write it up.</span></li>
+          <li><span><b>What it becomes</b> when Sort notes files something there.</span></li>
+          <li><span><b>Edit</b> (admins).</span></li>
+          <li><span><b>History:</b> every earlier version, with Restore (admins).</span></li>
+          <li><span><b>Add</b> a place, activity type or rule to the section you're in (admins).</span></li>
+        </ol>
+      </figure>
+      <div class="note"><strong>Switching something off</strong>Untick <b>In use</b> while editing to hide an entry and keep Sort notes from using it, without losing it.</div>
+    </section>
+
     <section class="chapter" id="voice" data-for="user">
-      <div class="chapter-head"><span class="num">08</span><h2>Voice notes &amp; files</h2><span class="tag tag--user">Everyday</span></div>
+      <div class="chapter-head"><span class="num">09</span><h2>Voice notes &amp; files</h2><span class="tag tag--user">Everyday</span></div>
       <h3>Record a voice note on a task</h3>
       <ol class="steps">
         <li>Open a saved task. (A new task needs adding first, so the recording has somewhere to go.)</li>
@@ -703,7 +778,7 @@ footer { border-top: 1px solid var(--line); padding-block: 22px 40px; color: var
     </section>
 
     <section class="chapter" id="calendars" data-for="user">
-      <div class="chapter-head"><span class="num">09</span><h2>Google Calendar</h2><span class="tag tag--user">Everyday</span></div>
+      <div class="chapter-head"><span class="num">10</span><h2>Google Calendar</h2><span class="tag tag--user">Everyday</span></div>
       <p>DayForge and Google Calendar can show each other: Google's events on your planner, and your DayForge tasks in Google Calendar. Each direction is a private link you set up once, in ⋮ › <b>Calendar connections</b> (also <b>Calendars</b> in the side menu). Outlook and Apple calendars work the same way if they give you an iCal link.</p>
       <div class="flow" role="img" aria-label="Google Calendar to DayForge with the secret iCal link; DayForge to Google Calendar with your private DayForge link">
         <div class="node"><b>Google Calendar</b><small>Your events</small></div>
@@ -778,13 +853,13 @@ footer { border-top: 1px solid var(--line); padding-block: 22px 40px; color: var
     </section>
 
     <section class="chapter" id="menu" data-for="user">
-      <div class="chapter-head"><span class="num">10</span><h2>Menu &amp; account</h2><span class="tag tag--user">Everyday</span></div>
+      <div class="chapter-head"><span class="num">11</span><h2>Menu &amp; account</h2><span class="tag tag--user">Everyday</span></div>
       <div class="pair">
         <figure class="shot" data-src="menu" data-alt="Account menu">
           <figcaption><b>The ⋮ menu</b> at the end of the top bar.</figcaption>
           <ol class="legend">
             <li><span><b>Account settings</b> change your email or password, and what DayForge opens to on a phone.</span></li>
-            <li><span><b>Calendar connections</b> Google Calendar in DayForge and DayForge in Google Calendar (section 09).</span></li>
+            <li><span><b>Calendar connections</b> Google Calendar in DayForge and DayForge in Google Calendar (section 10).</span></li>
             <li><span><b>Admin</b> (admins only) opens the change log and the admins list (A7).</span></li>
             <li><span><b>Refresh app</b> loads the newest version. Use it after an update, or if the app looks out of date.</span></li>
             <li><span><b>Getting started tour</b> replays the step-by-step tour.</span></li>
@@ -805,7 +880,7 @@ footer { border-top: 1px solid var(--line); padding-block: 22px 40px; color: var
     </section>
 
     <section class="chapter" id="whats-new" data-for="user">
-      <div class="chapter-head"><span class="num">11</span><h2>What's new</h2><span class="tag tag--user">Everyday</span></div>
+      <div class="chapter-head"><span class="num">12</span><h2>What's new</h2><span class="tag tag--user">Everyday</span></div>
       <p>After DayForge is updated, a <b>What's new</b> card greets you once, listing every update since you last looked. It's remembered on your account, so reading it on your phone means it won't show again on your computer. You only see changes that apply to you; admins also see their own setup notes.</p>
       <div class="pair">
         <figure class="shot" data-src="whats-new" data-alt="What's new card after an update">
@@ -831,7 +906,7 @@ footer { border-top: 1px solid var(--line); padding-block: 22px 40px; color: var
         <div class="link">opens</div>
         <div class="box"><b>DayForge app</b><small>dayforge.mkcworkspace.com · hosted on Vercel (team C3’s projects, project <code>mkp-tools-dayforge</code>), published from GitHub</small><ul><li><code>c1jumpw/mkp-tools</code></li><li>folder <code>dayforge</code></li></ul></div>
         <div class="link">saves to</div>
-        <div class="box"><b>Supabase</b><small>Project <code>mkp-tools</code> (shared with PingPath, Circuit Book, My PD), schema <code>dayforge</code></small><ul><li>Sign-in (Authentication)</li><li>Tasks, notes, routines, labels, calendar links (Database)</li><li>Voice notes and files (private Storage)</li><li>Two calendar functions (Edge Functions): <code>dayforge-ical</code> fetches a connected calendar, <code>dayforge-feed</code> serves your DayForge link to Google</li></ul></div>
+        <div class="box"><b>Supabase</b><small>Project <code>mkp-tools</code> (shared with PingPath, Circuit Book, My PD), schema <code>dayforge</code></small><ul><li>Sign-in (Authentication)</li><li>Tasks, notes, routines, labels, calendar links, the Playbook (Database)</li><li>Voice notes and files (private Storage)</li><li>Two calendar functions (Edge Functions): <code>dayforge-ical</code> fetches a connected calendar, <code>dayforge-feed</code> serves your DayForge link to Google</li><li><code>dayforge-sort</code> (Edge Function) asks Google's Gemini to sort notes, with the <code>GEMINI_API_KEY</code> secret</li></ul></div>
       </div>
     </section>
 
@@ -870,12 +945,21 @@ footer { border-top: 1px solid var(--line); padding-block: 22px 40px; color: var
             <tr><td><code>009_admin_roles.sql</code></td><td class="wrap-ok">Admin roles: ⋮ › Admin, admin-only What's new notes. Makes the first account the first admin. Safe to run more than once</td></tr>
             <tr><td><code>010_keep_notes.sql</code></td><td class="wrap-ok">Note titles, Archive and Trash on the Notes screen. Safe to run more than once</td></tr>
             <tr><td><code>011_calendar_connections.sql</code></td><td class="wrap-ok">Calendar connections: Google calendars shown in DayForge and the private DayForge link. Also needs the two calendar functions (below). Safe to run more than once</td></tr>
+            <tr><td><code>012_playbook_and_sorting.sql</code></td><td class="wrap-ok">The Playbook (filled in from MKC's Notion protocols) and Sort notes. Admin-only edits with history. Safe to run more than once; never undoes edits</td></tr>
           </tbody>
         </table>
       </div>
-      <div class="note note--warn"><strong>Signs one is missing</strong>Notes shows "Labels need a one-time database update (migration 008)", Calendar connections says it needs migration 011, or a feature reports it couldn't save. Run the matching file, then Refresh app.</div>
+      <div class="note note--warn"><strong>Signs one is missing</strong>Notes shows "Labels need a one-time database update (migration 008)", Calendar connections says it needs migration 011, the Playbook says it needs migration 012, or a feature reports it couldn't save. Run the matching file, then Refresh app.</div>
       <h3>The calendar functions</h3>
       <p>Calendar connections also use two small server functions that live in <code>dayforge/supabase/functions</code>: <code>dayforge-ical</code> (fetches a connected calendar for the signed-in person) and <code>dayforge-feed</code> (answers Google Calendar with the DayForge link's tasks; it doesn't need a sign-in, only the private link). They're deployed once to the mkp-tools project, under <b>Edge Functions</b>, and again only when their code changes. Neither uses the <code>service_role</code> key.</p>
+      <h3>Sort notes and its Gemini key</h3>
+      <p>Sort notes uses a third function, <code>dayforge-sort</code>. It reads the signed-in person's unsorted notes and the Playbook with their own sign-in, asks Gemini for suggestions and writes nothing itself. It needs one secret, added once by an admin:</p>
+      <ol class="steps">
+        <li>Supabase › project <b>mkp-tools</b> › <b>Edge Functions</b> › <b>Secrets</b>.</li>
+        <li>Add <code>GEMINI_API_KEY</code> with a Google AI Studio key (the same key Dispatch It's Worker uses). Never paste it in a chat or the repo.</li>
+        <li>Optional: <code>GEMINI_MODEL</code> to use a different model (default <code>gemini-3.8-flash</code>).</li>
+      </ol>
+      <div class="note"><strong>Until the key is there</strong>Sort notes says it needs a Gemini key and shows these steps to admins. Everything else works.</div>
     </section>
 
     <section class="chapter" id="security" data-for="admin">
@@ -900,6 +984,9 @@ footer { border-top: 1px solid var(--line); padding-block: 22px 40px; color: var
             <tr><td class="wrap-ok">An old version on a phone</td><td class="wrap-ok">⋮ › Refresh app. On a home-screen app there's no pull-to-refresh, so this is the way.</td></tr>
             <tr><td class="wrap-ok">"Labels need a one-time database update"</td><td class="wrap-ok">Run <code>008_note_labels.sql</code> (A3), then Refresh app.</td></tr>
             <tr><td class="wrap-ok">"This needs a one-time database update first (migration 010)"</td><td class="wrap-ok">Run <code>010_keep_notes.sql</code> (A3), then Refresh app.</td></tr>
+            <tr><td class="wrap-ok">"Sort notes needs a Gemini key"</td><td class="wrap-ok">Add the <code>GEMINI_API_KEY</code> secret (A3, Sort notes and its Gemini key), then press Try again.</td></tr>
+            <tr><td class="wrap-ok">"The Playbook needs a one-time database update first (migration 012)"</td><td class="wrap-ok">Run <code>012_playbook_and_sorting.sql</code> (A3), then Refresh app.</td></tr>
+            <tr><td class="wrap-ok">Sort notes says "Gemini is busy" or "didn't answer in time"</td><td class="wrap-ok">Wait a minute and press Try again. A very long backlog is sorted 20 notes at a time.</td></tr>
             <tr><td class="wrap-ok">"Calendar connections need a one-time database update first (migration 011)"</td><td class="wrap-ok">Run <code>011_calendar_connections.sql</code> (A3), then Refresh app.</td></tr>
             <tr><td class="wrap-ok">A connected calendar shows an error instead of "Updated …"</td><td class="wrap-ok">"That link didn't return a calendar" or "That calendar link no longer works": the link is wrong or was reset in Google; paste the current secret iCal address. A message about the Edge Function means <code>dayforge-ical</code> isn't deployed (A3).</td></tr>
             <tr><td class="wrap-ok">Google Calendar doesn't show the latest DayForge changes</td><td class="wrap-ok">Expected: Google refreshes subscribed calendars every few hours, sometimes up to a day. If it never shows anything, check <code>dayforge-feed</code> is deployed and the link wasn't replaced with Make a new link.</td></tr>

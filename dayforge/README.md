@@ -142,6 +142,13 @@ Set up once per project; everything is in this folder. **Done in mkp-tools on 20
 
 Google refreshes subscribed calendars on its own schedule (usually every few hours, sometimes a day), so DayForge → Google is never instant. That's what two-way sync would fix.
 
+## Playbook and Sort notes (Gemini)
+
+- **Playbook** (side menu): `dayforge.playbook`, one shared rulebook of places (DayForge targets `dated`, `task`, `pinned`, `note:<Label>`; MKC Core targets `space slug › project`), activity types and house rules. Everyone signed in reads it; only admins (`dayforge.is_admin()`) write it, enforced by RLS. Every change is copied to `playbook_history` by a trigger, and the app offers Restore. Seeded by migration 012 from the Notion SOPs (MKC ClickUp Workspace Protocols & Standards, Understanding Activity Types, Entity Objectives by Space) and MKC Core's spaces as of 2026-12-14; re-running the migration only adds missing keys.
+- **Sort notes**: the `dayforge-sort` Edge Function (verify_jwt on) reads the caller's unsorted notes (`notes.sorted_at` null or older than `updated_at`; pinned, archived, trashed and converted notes are skipped), the active Playbook rows and the last 30 changed suggestions from `sort_feedback`, then asks Gemini for structured suggestions (20 notes per run). It writes nothing; `src/components/SortNotes.jsx` applies accepted items with the person's own permissions, archives finished notes with the label Sorted and a closing line, and records every decision in `sort_feedback`.
+- **MKC Core** items go to `dayforge.core_queue` (status `waiting`) until DayForge is connected to MKC Core (Frontrow Manager's `/api/core-office` door, as Office MKP uses); that connection is the next step.
+- **Setup**: migration 012 (done in mkp-tools), deploy `dayforge-sort` (`npx supabase functions deploy dayforge-sort --project-ref gnhrdsndmjswkmcmoamr`), and add the secret `GEMINI_API_KEY` in Supabase › Edge Functions › Secrets (optional `GEMINI_MODEL`, default `gemini-3.8-flash`). The key is set by the owner in the dashboard; never in the repo or a chat.
+
 ## Two-way Google sync (planned, not built)
 
 Real two-way sync (edit in either place, both update within seconds) needs Google sign-in with the Calendar API, which needs an OAuth client that only the owner can create. Owner's one-time setup, in the Google Cloud console:

@@ -1,7 +1,7 @@
 /**
  * =============================================================================
  * FILE: src/components/Dashboard.jsx
- * VERSION: v17 (previously v1-v16 — see REVISION HISTORY below)
+ * VERSION: v18 (previously v1-v17 — see REVISION HISTORY below)
  * =============================================================================
  * PURPOSE
  *   The main signed-in screen. Since v16 it's a calendar-style planner in
@@ -147,6 +147,11 @@
  *       + New note, or the most recent note; "Go to planner" closes it.
  *       Coming back re-asks only after ASK_AWAY_MS and never while Notes is
  *       already open. Choices reach NotesPanel as an explicit quickOpen.
+ *   v18 (2026-12-14) — Playbook (side menu) and Sort notes: usePlaybook()
+ *       loads the shared rulebook once; PlaybookPanel shows and edits it
+ *       (admins); SortNotes reviews Gemini's suggestions. The number of
+ *       unsorted notes reaches the Notes screen and the phone's opening
+ *       sheet (a third button there once 3 or more are waiting).
  * =============================================================================
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -177,6 +182,10 @@ import { Snackbar } from './notes/Dialogs'
 import { useRole } from '../hooks/useRole'
 import { ASK_AWAY_MS, AWAY_MS, getQuickNoteMode, isCaptureRun, isPhone, pickNoteToReopen } from '../lib/quickNote'
 import OpenChooser from './OpenChooser'
+import PlaybookPanel from './PlaybookPanel'
+import SortNotes from './SortNotes'
+import { usePlaybook } from '../hooks/usePlaybook'
+import { isUnsorted } from '../lib/sorting'
 import { useOnboarding } from '../hooks/useOnboarding'
 
 const VIEW_KEY = 'dayforge-planner-view' // 'day' | 'week'
@@ -243,6 +252,8 @@ export default function Dashboard() {
   const [exportOpen, setExportOpen] = useState(false)
   const [notesOpen, setNotesOpen] = useState(false)
   const [calendarsOpen, setCalendarsOpen] = useState(false)
+  const [playbookOpen, setPlaybookOpen] = useState(false)
+  const [sortOpen, setSortOpen] = useState(false)
   const [eventPopover, setEventPopover] = useState(null) // { event, anchor }
   const { role, uncertain: roleUncertain } = useRole()
   const onboarding = useOnboarding(roleUncertain ? null : role)
@@ -256,7 +267,7 @@ export default function Dashboard() {
   const [quickOpen, setQuickOpen] = useState(null)
   const [chooserOpen, setChooserOpen] = useState(false)
   const quickBlockedRef = useRef(false)
-  quickBlockedRef.current = !!(editingTask || creatingNew || routinesOpen || accountOpen || exportOpen || calendarsOpen || adminTab || onboarding.tourOpen)
+  quickBlockedRef.current = !!(editingTask || creatingNew || routinesOpen || accountOpen || exportOpen || calendarsOpen || playbookOpen || sortOpen || adminTab || onboarding.tourOpen)
   const notesOpenRef = useRef(false)
   notesOpenRef.current = notesOpen
 
@@ -320,6 +331,8 @@ export default function Dashboard() {
   const pinnedTasks = data.tasks.filter((t) => t.pinned)
   const unscheduled = data.tasks.filter((t) => !t.pinned && !t.date && t.recurrence === 'none')
   const notesCount = data.notes.filter((n) => !n.converted && !n.archived && !n.trashed_at).length
+  const unsortedCount = useMemo(() => data.notes.filter(isUnsorted).length, [data.notes])
+  const book = usePlaybook()
   // Phone week strip: which of this week's days have anything on them.
   const busyDays = useMemo(() => {
     const set = new Set()
@@ -485,6 +498,7 @@ export default function Dashboard() {
     { key: 'planner', icon: 'calendar', text: 'Planner', current: !notesOpen, onClick: () => setNotesOpen(false) },
     { key: 'notes', icon: 'bulb', text: 'Notes', badge: notesCount, onClick: () => setNotesOpen(true) },
     { key: 'routines', icon: 'repeat', text: 'Routines', onClick: () => setRoutinesOpen(true) },
+    { key: 'playbook', icon: 'book', text: 'Playbook', onClick: () => setPlaybookOpen(true) },
     { key: 'export', icon: 'download', text: 'Export', onClick: () => setExportOpen(true) },
     { key: 'calendars', icon: 'link', text: 'Calendars', onClick: () => setCalendarsOpen(true) },
   ]
@@ -693,6 +707,8 @@ export default function Dashboard() {
           onDeleteLabel={data.deleteNoteLabel}
           onSetNoteLabels={data.setNoteLabelsFor}
           quickOpen={quickOpen}
+          unsortedCount={unsortedCount}
+          onSort={() => setSortOpen(true)}
           onClose={() => { setNotesOpen(false); setQuickOpen(null) }}
         />
       )}
@@ -701,9 +717,21 @@ export default function Dashboard() {
           recent={pickNoteToReopen(data.notes, 'recent')}
           onNew={() => openFromChooser('new')}
           onRecent={() => openFromChooser('recent')}
+          unsortedCount={unsortedCount}
+          onSort={() => { setChooserOpen(false); setSortOpen(true) }}
           onDismiss={() => setChooserOpen(false)}
         />
       )}
+      {sortOpen && (
+        <SortNotes
+          data={data}
+          book={book}
+          isAdmin={role === 'admin'}
+          onClose={() => setSortOpen(false)}
+          onOpenPlaybook={() => setPlaybookOpen(true)}
+        />
+      )}
+      {playbookOpen && <PlaybookPanel book={book} isAdmin={role === 'admin'} onClose={() => setPlaybookOpen(false)} />}
       <Snackbar snack={snack} onDismiss={() => setSnack(null)} />
     </div>
   )

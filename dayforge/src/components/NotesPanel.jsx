@@ -1,7 +1,7 @@
 /**
  * =============================================================================
  * FILE: src/components/NotesPanel.jsx
- * VERSION: v20 (previously v1-v19 — see REVISION HISTORY below)
+ * VERSION: v21 (previously v1-v20 — see REVISION HISTORY below)
  * =============================================================================
  * PURPOSE
  *   The Notes screen: a full-screen, Google-Keep-style notebook for raw
@@ -81,6 +81,9 @@
  *   v20 (2026-12-11) — quickOpen.explicit: a choice made on the open sheet
  *       (OpenChooser) is followed as asked; an unsaved new-note draft no
  *       longer overrides "Most recent".
+ *   v21 (2026-12-14) — Sort notes: a "Sort" button with the number of
+ *       unsorted notes in the top bar (computer) or under the search bar
+ *       (phone, when there are any); onSort / unsortedCount props.
  * =============================================================================
  */
 
@@ -210,6 +213,8 @@ export default function NotesPanel({
   onDeleteLabel,
   onSetNoteLabels,
   quickOpen = null,
+  unsortedCount = 0,
+  onSort,
   onClose,
 }) {
   // ---- Screen layout ----
@@ -907,6 +912,11 @@ export default function NotesPanel({
         <header className="px-3 pb-2 flex-shrink-0" style={{ paddingTop: 'max(0.5rem, env(safe-area-inset-top))' }}>
           {searchBox}
           {view !== 'notes' && <h1 className="text-lg font-medium px-2 pt-3 truncate">{viewTitle}</h1>}
+          {view === 'notes' && onSort && unsortedCount > 0 && (
+            <button type="button" onClick={onSort} className="mt-2 ml-1 h-9 px-4 rounded-full text-sm font-medium flex items-center gap-1.5 bg-[var(--k-selected)]" data-sort-button>
+              <Icon name="sparkle" size={18} className="text-[var(--k-accent)]" /> Sort {unsortedCount} {unsortedCount === 1 ? 'note' : 'notes'}
+            </button>
+          )}
         </header>
       ) : (
         <header className="h-16 flex items-center gap-1 px-2 border-b border-[var(--k-border)] flex-shrink-0">
@@ -919,6 +929,11 @@ export default function NotesPanel({
           </div>
           {searchBox}
           <div className="flex items-center ml-auto pl-2">
+            {onSort && (
+              <button type="button" onClick={onSort} title="Sort notes with Gemini" className={'h-10 px-4 mr-1 rounded-full text-sm font-medium flex items-center gap-1.5 whitespace-nowrap ' + (unsortedCount ? 'bg-[var(--k-selected)]' : 'hover:bg-[var(--k-hover)] text-[var(--k-muted)]')} data-sort-button>
+                <Icon name="sparkle" size={18} className="text-[var(--k-accent)]" /> Sort{unsortedCount ? ` ${unsortedCount}` : ''}
+              </button>
+            )}
             <button type="button" onClick={toggleLayout} aria-label={layout === 'grid' ? 'List view' : 'Grid view'} title={layout === 'grid' ? 'List view' : 'Grid view'} className="k-icon-btn w-12 h-12">
               <Icon name={layout === 'grid' ? 'list' : 'grid'} size={22} />
             </button>

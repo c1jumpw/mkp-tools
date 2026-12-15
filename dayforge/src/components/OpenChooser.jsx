@@ -1,7 +1,7 @@
 /**
  * =============================================================================
  * FILE: src/components/OpenChooser.jsx
- * VERSION: v1 (2026-12-11)
+ * VERSION: v2 (2026-12-14)
  * =============================================================================
  * PURPOSE
  *   What a phone shows when DayForge opens (quick-note mode 'ask', the
@@ -24,15 +24,21 @@
  *     announces it and Tab reaches New note first, without drawing a focus
  *     ring on one tile that would look like a preselected choice.
  *   - Sits above the bottom nav and respects the iPhone home-bar inset.
+ *   - The Sort row only shows once SORT_NUDGE notes are unsorted, so a
+ *     note or two doesn't nag.
  *
  * REVISION HISTORY
  *   v1  2026-12-11  First version.
+ *   v2  2026-12-14  A third choice, "Sort N notes" (Gemini, SortNotes.jsx),
+ *                   once SORT_NUDGE or more notes are waiting to be sorted.
  * =============================================================================
  */
 import { useEffect, useRef } from 'react'
 import Icon from './notes/icons'
 import { noteColorVar } from '../lib/noteColors'
 import { editedAgo, noteHeadline } from '../lib/quickNote'
+
+const SORT_NUDGE = 3 // unsorted notes before the sheet offers Sort notes
 
 /**
  * The two-choice sheet.
@@ -41,8 +47,10 @@ import { editedAgo, noteHeadline } from '../lib/quickNote'
  * @param {() => void} props.onNew - + New note
  * @param {() => void} props.onRecent - open `recent`
  * @param {() => void} props.onDismiss - Go to planner (also tap outside / Escape)
+ * @param {number} [props.unsortedCount=0] - notes waiting to be sorted
+ * @param {() => void} [props.onSort] - open Sort notes
  */
-export default function OpenChooser({ recent, onNew, onRecent, onDismiss }) {
+export default function OpenChooser({ recent, onNew, onRecent, onDismiss, unsortedCount = 0, onSort }) {
   const sheetRef = useRef(null)
   const dismissRef = useRef(onDismiss)
   dismissRef.current = onDismiss
@@ -122,6 +130,23 @@ export default function OpenChooser({ recent, onNew, onRecent, onDismiss }) {
             </button>
           )}
         </div>
+
+        {onSort && unsortedCount >= SORT_NUDGE && (
+          <button
+            type="button"
+            onClick={onSort}
+            className="mt-3 w-full rounded-2xl px-4 py-3 flex items-center gap-3 text-left active:scale-[0.99] transition-transform"
+            style={{ border: '1px solid var(--k-border)' }}
+          >
+            <span className="w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: 'var(--k-selected)', color: 'var(--k-accent)' }} aria-hidden="true">
+              <Icon name="sparkle" size={22} />
+            </span>
+            <span className="flex-1 min-w-0">
+              <span className="block font-medium">Sort {unsortedCount} notes</span>
+              <span className="block text-xs" style={{ color: 'var(--k-muted)' }}>Gemini files them using your Playbook. You approve each one.</span>
+            </span>
+          </button>
+        )}
 
         <button
           type="button"

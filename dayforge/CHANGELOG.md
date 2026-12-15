@@ -20,6 +20,17 @@ Put a new release at the top, below this section:
 - Keep the date and title of a published release unchanged: they identify it, and changing them shows it again as new.
 - The build checks this file and fails on a typo in a tag or kind.
 
+## 2026-12-14 · Sort notes with Gemini, and the Playbook
+- New: Sort notes. Press Sort on the Notes screen and Gemini splits each new note into its separate items (tasks, reminders, events, follow-ups, ideas, reference) and suggests where each one goes. Nothing changes until you accept.
+- New: Review each suggestion: change what it is, its title, where it goes, or its day and time; Accept or Skip, both with Undo; or accept everything it's sure about at once.
+- New: A sorted note is archived with the label Sorted and a closing line saying where each piece went, or kept when it's worth keeping as it is. Pinned notes are never sorted.
+- New: The Playbook (side menu): MKC's guide to where things go and how to write them up, with places in DayForge and MKC Core, activity types and house rules, filled in from the Notion protocols. Sort notes follows it.
+- New: Items meant for MKC Core wait in DayForge until DayForge is connected to MKC Core.
+- Improved: On a phone, the opening screen offers "Sort N notes" once 3 or more notes are waiting.
+- [Admins] New: Admins can add, edit, switch off and remove Playbook entries; every change is kept in History with Restore.
+- [Admins] Changed: Database update 012_playbook_and_sorting.sql (applied in mkp-tools) and a new Edge Function, dayforge-sort.
+- [Admins] Changed: Sort notes needs a GEMINI_API_KEY secret in Supabase › Edge Functions › Secrets (the same key Dispatch It uses). Until it's added, Sort notes shows the steps.
+
 ## 2026-12-11 · Two choices when you open DayForge on a phone
 - New: On a phone, DayForge now opens with two big buttons: + New note, or your most recent note (with its color, first line and when you edited it). Go to planner skips them.
 - Changed: They show again when you come back after more than 5 minutes away, but never while you're already in Notes. Change or turn this off in ⋮ › Account settings › When I open DayForge on this phone; if you had turned it off before, it stays off.
