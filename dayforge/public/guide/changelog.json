@@ -1,7 +1,60 @@
 {
  "app": "DayForge",
- "generated": "2026-12-12",
+ "generated": "2026-12-15",
  "releases": [
+  {
+   "id": "cbbdd105c1",
+   "date": "2026-12-14",
+   "title": "Sort notes with Gemini, and the Playbook",
+   "audience": "everyone",
+   "items": [
+    {
+     "text": "Sort notes. Press Sort on the Notes screen and Gemini splits each new note into its separate items (tasks, reminders, events, follow-ups, ideas, reference) and suggests where each one goes. Nothing changes until you accept.",
+     "audience": "everyone",
+     "kind": "new"
+    },
+    {
+     "text": "Review each suggestion: change what it is, its title, where it goes, or its day and time; Accept or Skip, both with Undo; or accept everything it's sure about at once.",
+     "audience": "everyone",
+     "kind": "new"
+    },
+    {
+     "text": "A sorted note is archived with the label Sorted and a closing line saying where each piece went, or kept when it's worth keeping as it is. Pinned notes are never sorted.",
+     "audience": "everyone",
+     "kind": "new"
+    },
+    {
+     "text": "The Playbook (side menu): MKC's guide to where things go and how to write them up, with places in DayForge and MKC Core, activity types and house rules, filled in from the Notion protocols. Sort notes follows it.",
+     "audience": "everyone",
+     "kind": "new"
+    },
+    {
+     "text": "Items meant for MKC Core wait in DayForge until DayForge is connected to MKC Core.",
+     "audience": "everyone",
+     "kind": "new"
+    },
+    {
+     "text": "On a phone, the opening screen offers \"Sort N notes\" once 3 or more notes are waiting.",
+     "audience": "everyone",
+     "kind": "improved"
+    },
+    {
+     "text": "Admins can add, edit, switch off and remove Playbook entries; every change is kept in History with Restore.",
+     "audience": "admins",
+     "kind": "new"
+    },
+    {
+     "text": "Database update 012_playbook_and_sorting.sql (applied in mkp-tools) and a new Edge Function, dayforge-sort.",
+     "audience": "admins",
+     "kind": "changed"
+    },
+    {
+     "text": "Sort notes needs a GEMINI_API_KEY secret in Supabase › Edge Functions › Secrets (the same key Dispatch It uses). Until it's added, Sort notes shows the steps.",
+     "audience": "admins",
+     "kind": "changed"
+    }
+   ]
+  },
   {
    "id": "879925153e",
    "date": "2026-12-11",
@@ -815,6 +868,11 @@
   }
  ],
  "commits": [
+  {
+   "date": "2026-12-14",
+   "sha": "21c0c2c",
+   "subject": "DayForge: Sort notes with Gemini, and the Playbook"
+  },
   {
    "date": "2026-12-11",
    "sha": "0785dc7",
